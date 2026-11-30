@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>غيب القمر — زاد</title>
+<meta property="og:title" content="زاد — غيب القمر">
+<meta property="og:description" content="وجّه الكاميرا على الكارت">
+<style>
+@font-face{font-family:"KA Hand Naskh";src:url(assets/ka-hand-naskh.ttf);font-display:block}
+:root{--paper:#e9e6df;--dim:#8a8a86;--line:rgba(233,230,223,.18)}
+html,body{margin:0;height:100%;background:#000;color:var(--paper);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font:400 15px/1.6 "Helvetica Neue",Arial,sans-serif;touch-action:none}
+#ar{position:fixed;inset:0}
+#ar video{object-fit:cover}
+.ar{font-family:"KA Hand Naskh",serif}
+.en{font:400 10px/1.5 "Helvetica Neue",Arial,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--dim);direction:ltr}
+.layer{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .9s ease;z-index:5;
+  padding:max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom))}
+.layer.on{opacity:1}
+.layer.on .tap{pointer-events:auto}
+#intro{background:#000}
+.cap{font:400 10px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.34em;color:var(--dim);text-transform:uppercase}
+.moonbtn{appearance:none;border:0;padding:0;background:none;position:relative;display:block;width:min(64vw,340px);aspect-ratio:1;margin:0 auto 30px;cursor:pointer;
+  border-radius:50%;-webkit-tap-highlight-color:transparent;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .5s}
+.moonbtn img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.moonbtn span{position:absolute;inset:0;display:grid;place-items:center;font:400 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.46em;
+  padding-left:.46em;color:var(--paper)}
+.moonbtn:active{transform:scale(.97)}
+.moonbtn[disabled]{opacity:.5}
+#err{margin-top:16px;color:#b9a28a;font:400 12px/1.5 "Helvetica Neue",Arial,sans-serif;min-height:1.5em}
+#scan .frame{width:min(66vw,320px);aspect-ratio:1;position:relative}
+#scan .frame i{position:absolute;width:22px;height:22px;border:1px solid var(--paper);opacity:.8}
+#scan .frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+#scan .frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+#scan .frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+#scan .frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+#scan .msg{position:absolute;left:0;right:0;bottom:max(44px,env(safe-area-inset-bottom))}
+#invite{padding:0;background:rgba(0,0,0,.28);transition:opacity 1.6s ease}
+#invite>div{width:100%;height:100%;display:grid;place-items:center}
+/* full screen, fitted to the width and never cropped: taller phones get a little more scene above and below */
+#invite img,#invitePh{display:block;width:100vw;height:100vh;height:100dvh;object-fit:contain;margin:0;transform:scale(1.02);transition:transform 2.4s cubic-bezier(.2,.7,.2,1)}
+#invite.on img,#invite.on #invitePh{transform:none}
+#invitePh{width:min(100vw,56.25vh);height:auto;aspect-ratio:9/16;box-sizing:border-box;margin:auto;display:grid;place-content:center;border:1px dashed rgba(233,230,223,.4);
+  font:400 13px/1.6 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;color:var(--paper)}
+#invitePh small{letter-spacing:.1em;opacity:.6}
+#invitePh[hidden],#inviteImg[hidden]{display:none}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./assets/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ar"></div>
+
+<section class="layer on" id="intro"><div>
+  <button class="moonbtn tap" id="go" aria-label="Open the camera"><img src="assets/moon-2d.webp" alt=""><span>OPEN</span></button>
+  <div class="cap">POINT THE CAMERA AT THE CARD</div>
+  <div id="err"></div>
+</div></section>
+
+<section class="layer" id="scan">
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+  <div class="msg"><div class="cap">POINT THE CAMERA AT THE CARD</div></div>
+</section>
+
+<!-- the invite: your own design goes in assets/invite.png (1080 × 1920 px PNG, transparent background, 100 px safe margin) -->
+<section class="layer" id="invite"><div>
+  <img id="inviteImg" src="assets/invite.png" alt="" onerror="this.hidden=true;document.getElementById('invitePh').hidden=false">
+  <div id="invitePh" hidden>YOUR INVITE CARD<br><small>assets/invite.png · 1080 × 1920 px · transparent</small></div>
+</div></section>
+
+<script type="module">
+import * as THREE from 'three';
+import { MindARThree } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js';
+
+/* ================= CONFIG ================= */
+const CONFIG = {
+  dateAr: '',                                  // e.g. 'الخميس ١٠ ديسمبر — ٩ مساءً' — empty: not shown
+  dateEn: '',                                  // e.g. 'Thu 10 Dec 2026 · 21:00'
+  rsvpUrl: '',                                 // the digital invite + RSVP — empty: the button is hidden
+};
+/* ========================================== */
+const Q = new URLSearchParams(location.search);
+// ?t=v3 → the card printed with the moon's constellations (better tracking). Default: the artwork as is.
+const TARGETS = { art: 'assets/card.mind', v1: 'assets/card-v1-contrast.mind', v2: 'assets/card-v2-constellations.mind', v3: 'assets/card-v3-both.mind', v4: 'assets/card-v4-final.mind' };
+const TARGET = TARGETS[Q.get('t')] || TARGETS.v4;    // v4 = the printed card: artwork + constellations, lightly sharpened
+const TARGET_IMG = { art: 'assets/target.jpg', v1: 'assets/card-v1-contrast-1k.jpg', v2: 'assets/card-v2-constellations-1k.jpg', v3: 'assets/card-v3-both-1k.jpg', v4: 'assets/card-v4-final-1k.jpg' }[Q.get('t') in TARGETS ? Q.get('t') : 'v4'];
+const R = 0.344;
+const MODE = Q.get('mode') === 'portal' ? 'portal' : 'rise';   // portal: the disc becomes a window into space                                // the artwork's black disc radius, in card widths
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle('on', on);
+
+if (Q.has('test')) installTestCamera();         // desktop check: feeds a moving picture of the card instead of a camera
+
+$('go').onclick = async () => {
+  $('go').disabled = true; $('err').textContent = '';
+  try { await start(); }
+  catch (e) { console.error(e); $('go').disabled = false;
+    $('err').textContent = 'Camera blocked. Allow camera access and tap OPEN again.'; }
+};
+
+async function start() {
+  const mind = new MindARThree({
+    container: $('ar'), imageTargetSrc: TARGET, maxTrack: 1,
+    uiLoading: 'no', uiScanning: 'no', uiError: 'no',
+    filterMinCF: 0.0001, filterBeta: 0.004,       // heavier smoothing: the artwork is dark and low-detail
+    missTolerance: 8, warmupTolerance: 3,
+  });
+  const { renderer, scene, camera } = mind; window.__mind = mind;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+  /* ---- reflection world + lamps: the same studio the game's moon is lit with ---- */
+  const B2T = (x, y, z) => new THREE.Vector3(x, z, -y);
+  const LIGHTS = [{ p: B2T(0.5, -2, 5.5), w: 200, s: 2.2 }, { p: B2T(-3, 4.5, 2), w: 70, s: 1.5 }, { p: B2T(3, 4.5, -2), w: 45, s: 1.5 }, { p: B2T(1.5, -6.5, -3.2), w: 12, s: 3.0 }];
+  const ease = t => t * t * (3 - 2 * t);
+  const stops = [[0,0],[.12,0],[.22,.12],[.34,0],[.46,0],[.50,.45],[.54,0],[.62,0],[.66,1],[.70,0],[.80,0],[.84,.6],[.90,0],[.95,.25],[.99,.25],[1,0]];
+  const ramp = t => { for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, va] = stops[i-1], [b, vb] = stops[i]; return va + (vb - va) * ease((t - a) / (b - a)); } return 0; };
+  const ld = LIGHTS.map(l => ({ d: l.p.clone().normalize(), r: Math.atan(l.s / 2 / l.p.length()), w: l.w }));
+  const W = 512, H = 256, data = new Float32Array(W * H * 4), v = new THREE.Vector3();
+  for (let y = 0; y < H; y++) { const el = -Math.PI / 2 + (y + .5) / H * Math.PI;
+    for (let x = 0; x < W; x++) { const az = ((x + .5) / W - .5) * 2 * Math.PI;
+      v.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+      let c = 1.4 * ramp(Math.max(0, Math.sin(el)));
+      for (const l of ld) { const a = Math.acos(Math.min(1, v.dot(l.d))); if (a < l.r * 1.6) c += l.w * 0.06 * Math.max(0, 1 - Math.pow(a / (l.r * 1.6), 4)); }
+      const i = (y * W + x) * 4; data[i] = data[i+1] = data[i+2] = c; data[i+3] = 1; } }
+  const envTex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
+  envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.needsUpdate = true;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(envTex).texture;
+  // lamps: the game's four lamps as directional lights with the same illuminance (no distance falloff in card units)
+  const lamps = [];
+  { const k = new THREE.DirectionalLight(0xfff4e6, 2.2); k.userData.dir = new THREE.Vector3(-1, 1.1, .7).normalize(); lamps.push(k); }
+  LIGHTS.forEach(l => { const d = l.p.length(), lx = new THREE.DirectionalLight(0xffffff, 1.6 * l.w * 0.11 * 3.2 / (d * d)); lx.userData.dir = l.p.clone().normalize(); lamps.push(lx); });
+
+  /* ---- the moon: same textures and material as the game ---- */
+  let texReady = false;
+  const LM = new THREE.LoadingManager(() => { texReady = true; });   // the moon shows only once its textures are in
+  const tl = new THREE.TextureLoader(LM);
+  const tex = (f, srgb) => { const t = tl.load('assets/' + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+  const orm = tex('orm.webp', false);
+  const mat = new THREE.MeshStandardMaterial({ map: tex('color.webp', true), normalMap: tex('normal.webp', false), roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, envMap: env, envMapIntensity: 1.7 });
+  const ENVDIFF = { value: 0.12 };
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.envDiffuse = ENVDIFF;
+    sh.fragmentShader = 'uniform float envDiffuse;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>',
+      THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += envDiffuse * getIBLIrradiance( geometryNormal );'));
+  };
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 128, 64), mat);
+
+  /* ---- the card: a hole where the disc is, a black well under it, a soft shadow on top ---- */
+  const anchor = mind.addAnchor(0);
+  const g = anchor.group;
+  const holeShape = new THREE.Shape(); holeShape.moveTo(-.6, -.6); holeShape.lineTo(.6, -.6); holeShape.lineTo(.6, .6); holeShape.lineTo(-.6, .6);
+  const hp = new THREE.Path(); hp.absarc(0, 0, R, 0, Math.PI * 2, true); holeShape.holes.push(hp);
+  const occluder = new THREE.Mesh(new THREE.ShapeGeometry(holeShape, 96), new THREE.MeshBasicMaterial({ colorWrite: false }));
+  occluder.renderOrder = -2; g.add(occluder);
+  const well = new THREE.Mesh(new THREE.CylinderGeometry(R, R * .97, 1.2, 96, 1, true), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }));
+  well.rotation.x = Math.PI / 2; well.position.z = -0.6; well.visible = false; g.add(well);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  floor.position.z = -1.2; floor.visible = false; g.add(floor);
+  // the empty hole once the moon has left (covers the printed disc)
+  const holeCap = new THREE.Mesh(new THREE.CircleGeometry(R * 1.002, 128), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+  holeCap.position.z = 0.001; holeCap.renderOrder = -1; g.add(holeCap);
+  const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(.55, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(R * 3.2, R * 3.2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0, depthWrite: false }));
+  shadow.position.z = 0.002; g.add(shadow);
+  // a faint glow behind the floating moon: the cover's halo
+  const haloTex = (() => { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), r0 = N / 2 / 2.2;
+    for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { const r = Math.hypot(xx + .5 - N / 2, yy + .5 - N / 2) / r0, o = Math.max(0, r - 1);
+      const a = r < .99 ? 0 : (.6 * Math.exp(-o / .02) + .22 * Math.exp(-o / .18)) * Math.max(0, 1 - o / 1.1), i = (yy * N + xx) * 4;
+      im.data[i] = 255; im.data[i + 1] = 250; im.data[i + 2] = 242; im.data[i + 3] = 255 * Math.min(1, a); }
+    x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(R * 4.4, R * 4.4), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  g.add(halo);
+  g.add(ball);
+
+  /* ---- portal mode: the printed disc opens onto deep black space with the moon floating inside ---- */
+  const P = { lid: null, stars: null, box: null, DEPTH: -1.55, SCALE: 0.85 }; const _sc = new THREE.Vector3();
+  if (MODE === 'portal') {
+    occluder.geometry.dispose();
+    const big = new THREE.Shape(); big.moveTo(-20, -20); big.lineTo(20, -20); big.lineTo(20, 20); big.lineTo(-20, 20);
+    const bh = new THREE.Path(); bh.absarc(0, 0, R, 0, Math.PI * 2, true); big.holes.push(bh);
+    occluder.geometry = new THREE.ShapeGeometry(big, 128);
+    for (const o of [well, floor, holeCap, shadow, halo]) o.visible = false;
+    // the room behind the card: a black box whose open front sits exactly on the card
+    P.box = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 10), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }));
+    P.box.position.z = -5.0008; g.add(P.box);
+    // stars: a deep field, more of them far away, a few bright ones
+    const N = 2600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const z = -1.7 - Math.pow(Math.random(), .7) * 8, spread = 0.35 + (-z) * 0.42;
+      pos[i * 3] = (Math.random() * 2 - 1) * spread; pos[i * 3 + 1] = (Math.random() * 2 - 1) * spread; pos[i * 3 + 2] = z;
+      const b = Math.random() < .06 ? 1 : .25 + Math.random() * .5, warm = Math.random() < .5 ? 1 : .93;
+      col[i * 3] = b; col[i * 3 + 1] = b * (warm > .95 ? .99 : .97); col[i * 3 + 2] = b * warm;
+    }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.85)'); gr.addColorStop(.45, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    P.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.028, map: dot, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    g.add(P.stars);
+    // the lid: the printed disc itself, drawn over the hole, so the card first looks untouched
+    const art = tl.load(TARGET_IMG); art.colorSpace = THREE.SRGBColorSpace;
+    art.repeat.set(2 * R, 2 * R); art.offset.set(.5 - R, .5 - R);
+    P.lid = new THREE.Mesh(new THREE.CircleGeometry(R * 1.003, 128), new THREE.MeshBasicMaterial({ map: art, transparent: true, opacity: 1, depthWrite: false }));
+    P.lid.position.z = 0.0008; P.lid.renderOrder = 2; g.add(P.lid);
+    // a soft inner shadow at the rim, so the edge reads as a cut-out
+    const rimTex = (() => { const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+      const gr = x.createRadialGradient(n / 2, n / 2, n * .36, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.9)');
+      x.fillStyle = gr; x.fillRect(0, 0, n, n); return new THREE.CanvasTexture(c); })();
+    const rim = new THREE.Mesh(new THREE.CircleGeometry(R, 128), new THREE.MeshBasicMaterial({ map: rimTex, transparent: true, depthWrite: false, depthTest: false }));
+    rim.position.z = 0.0004; rim.renderOrder = 1; g.add(rim);
+  }
+  lamps.forEach(l => { g.add(l); g.add(l.target); l.userData.base = l.intensity; });
+  // the phase light: once the moon has risen the studio fades, one sun takes over and sweeps from in front (full) to behind (new moon)
+  const sunL = new THREE.DirectionalLight(0xfff6ea, 0); g.add(sunL); g.add(sunL.target);
+  const envBase = mat.envMapIntensity;
+
+  /* ---- the rise ---- */
+  const SINK = -R * 0.0;        // starts exactly where the printed disc is: the moon is the card
+  const TOP = R * 1.15;         // floats this far above the card
+  let t0 = -1, found = false, spin = 0, spinV = 0.0, userSpin = 0, lastSeen = 0;
+  ball.position.z = SINK; ball.visible = false;
+  anchor.onTargetFound = () => { found = true; lastSeen = performance.now(); show('scan', false); };
+  anchor.onTargetLost = () => { found = false; if (t0 < 0) show('scan', true); };
+
+  // drag to turn the moon
+  let drag = null;
+  if (Q.has('drag')) addEventListener('pointerdown', e => { if (e.target.closest('.tap')) return; drag = e.clientX; });   // hands-free by default
+  addEventListener('pointermove', e => { if (drag == null) return; userSpin += (e.clientX - drag) * 0.012; drag = e.clientX; });
+  addEventListener('pointerup', () => { drag = null; });
+
+  await mind.start();
+  show('intro', false); show('scan', true);
+  detectLoop(mind);
+
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(.05, clock.getDelta()), now = performance.now();
+    if (t0 < 0 && found && texReady) { t0 = now; ball.visible = true; }
+    if (t0 >= 0 && MODE === 'portal') {
+      const s = (now - t0) / 1000;
+      const k = s < .9 ? 0 : Math.min(1, (s - .9) / 2.6);                 // hold on the print, then the disc opens
+      const e = 1 - Math.pow(1 - k, 3);
+      P.lid.material.opacity = 1 - Math.min(1, k * 1.8);
+      P.stars.material.opacity = Math.min(1, k * 1.4);
+      P.stars.material.size = 0.075 * _sc.setFromMatrixScale(g.matrixWorld).x;   // point size is in screen units: follow the card's world scale
+      ball.position.z = P.DEPTH * e + Math.sin(s * .7) * .02 * e;      // the moon falls back into space
+      ball.position.y = Math.sin(s * .45) * .015 * e;
+      ball.scale.setScalar(1 + (P.SCALE - 1) * e);
+      spin += 0.08 * e * dt;
+      ball.rotation.y = spin + userSpin; ball.rotation.x = -0.1 * e;
+      lamps.forEach(l => { l.target.position.copy(ball.position); l.position.copy(ball.position).addScaledVector(l.userData.dir, 2); });
+      if (s > 13.2) show('invite', true);
+    } else if (t0 >= 0) {
+      /* hands-free sequence (seconds from the moment the card is found):
+         0–0.9 the moon sits on the printed disc · 0.9–4.1 it rises, turning slowly
+         4.1–5.3 the room light fades, one sun lights it full · 5.6–11.6 the sun swings behind: full → dark
+         11.6+ the corona ring shows on the dark moon · 13.2 the invite card fades in */
+      const s = (now - t0) / 1000, cl = x => Math.min(1, Math.max(0, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
+      const k = s < .9 ? 0 : cl((s - .9) / 3.2), e = 1 - Math.pow(1 - k, 3);
+      ball.position.z = SINK + (TOP - SINK) * e + (k >= 1 ? Math.sin(s * 1.1) * R * .03 : 0);
+      well.visible = floor.visible = e > .01;
+      holeCap.material.opacity = Math.min(1, e * 1.6);
+      shadow.material.opacity = .55 * e;
+      spin += .12 * e * dt;
+      ball.rotation.y = spin + userSpin;
+      ball.rotation.x = -0.18 * e;
+      const studio = 1 - .94 * ss((s - 4.1) / 1.2);                         // studio light → 6%
+      const sunOn = ss((s - 4.1) / 1.2);
+      const a = Math.PI * ss((s - 5.6) / 6);                                  // 0 full … π new
+      lamps.forEach(l => { l.intensity = l.userData.base * studio; l.target.position.copy(ball.position); l.position.copy(ball.position).addScaledVector(l.userData.dir, 2); });
+      sunL.intensity = 3.2 * sunOn * (a > 2.9 ? 1 - (a - 2.9) / (Math.PI - 2.9) * .7 : 1);
+      sunL.target.position.copy(ball.position);
+      sunL.position.copy(ball.position).add(new THREE.Vector3(-Math.sin(a), .12, Math.cos(a)).multiplyScalar(2));   // waning: the shadow comes in from the right
+      mat.envMapIntensity = envBase * Math.max(studio, .55 * sunOn * Math.max(0, Math.cos(a)));
+      const corona = ss((a - Math.PI * .82) / (Math.PI * .18));
+      halo.position.z = ball.position.z - R * .05;
+      halo.material.opacity = (.12 * e * (1 - corona) + .85 * corona) * (.88 + .12 * Math.sin(s * .9));
+      if (s > 13.2) show('invite', true);
+    }
+    renderer.render(scene, camera);
+  });
+}
+
+/* ---------- tracking by detection ----------
+   MindAR's frame-to-frame tracker keeps ~1 point on this dark, low-detail artwork and drops the card at once.
+   Detection + matching find it reliably, so: detect every frame, smooth the pose, and hold it through short misses. */
+async function detectLoop(mind) {
+  const c = mind.controller, video = mind.video;
+  c.stopProcessVideo();
+  let sm = null, miss = 0, busy = false;
+  const MISS_HOLD = 10;                       // frames to keep the moon when a detection drops out
+  const step = async () => {
+    if (busy) return; busy = true;
+    try {
+      const { featurePoints } = await c.detect(video);
+      const { modelViewTransform: mvt } = await c.match(featurePoints, 0);
+      if (mvt) {
+        const wm = c._glModelViewMatrix(mvt, 0);
+        if (!sm) sm = wm.slice();
+        else {
+          // translation jumps a lot more than rotation when the match is noisy: smooth both, translation harder
+          const dz = Math.abs(wm[14] - sm[14]) / Math.max(1, Math.abs(sm[14]));
+          const a = dz > .25 ? .12 : .32;
+          for (let i = 0; i < 16; i++) sm[i] += (wm[i] - sm[i]) * a;
+        }
+        miss = 0; c.onUpdate({ type: 'updateMatrix', targetIndex: 0, worldMatrix: sm });
+      } else if (sm && ++miss > MISS_HOLD) {
+        sm = null; c.onUpdate({ type: 'updateMatrix', targetIndex: 0, worldMatrix: null });
+      }
+    } catch (e) { console.warn(e); }
+    busy = false;
+  };
+  const tick = () => { step(); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+/* ---------- test camera: a moving picture of the card (desktop checks only) ---------- */
+function installTestCamera() {
+  const tk = Q.get('t') || 'v4'; const img = new Image(); img.src = tk === 'art' ? 'assets/target.jpg' : 'assets/card-' + { v1: 'v1-contrast', v2: 'v2-constellations', v3: 'v3-both', v4: 'v4-final' }[tk] + '-1k.jpg';
+  navigator.mediaDevices.getUserMedia = async () => {
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
+    const draw = t => { x.fillStyle = '#6b655c'; x.fillRect(0, 0, 1280, 720);
+      x.save(); x.translate(640 + Math.sin(t / 1300) * 30, 360 + Math.cos(t / 1700) * 16); x.rotate(Math.sin(t / 2100) * .08);
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-196, -186, 400, 400); x.drawImage(img, -200, -200, 400, 400); x.restore();
+      requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+    return c.captureStream(30);
+  };
+}
+</script>
+</body>
+</html>
