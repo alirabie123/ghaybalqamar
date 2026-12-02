@@ -389,10 +389,14 @@ const MUSIC = new Audio('interlude.m4a'); MUSIC.loop = true; MUSIC.preload = 'au
 // loudness follows the camera: quiet from the starting distance, fuller as you move in toward the moon.
 // iPhones ignore an audio element's volume, so once the page has been touched the music runs through Web Audio (MG) instead.
 let musicFade = 0, musicLevel = 0, MG = null;
+const MUSIC_SOLVING = .2; let duck = 1, duckT = 0;     // solving: 20% of the level at that distance, under the opening level
 const MUSIC_FAR = .1, MUSIC_NEAR = .44;           // about 6 dB under the first launch level
 function musicVolume() {
   let k = 0; try { k = obsZ0 ? THREE.MathUtils.clamp((obsZ0 - zoomC) / Math.max(.01, obsZ0 - ZMIN), 0, 1) : 0; } catch (e) {}
-  return musicLevel * (MUSIC_FAR + (MUSIC_NEAR - MUSIC_FAR) * Math.pow(k, .7));
+  // while a song is open for solving, the music steps back further so the letters' notes carry (eases over about a second)
+  let want = 1; try { want = F && state !== 'closing' ? MUSIC_SOLVING : 1; } catch (e) {}
+  const now = performance.now(), dt = Math.min(.1, (now - (duckT || now)) / 1000); duckT = now; duck += (want - duck) * Math.min(1, dt * 2.5);
+  return musicLevel * duck * (MUSIC_FAR + (MUSIC_NEAR - MUSIC_FAR) * Math.pow(k, .7));
 }
 function musicApply() {
   const v = musicVolume();
