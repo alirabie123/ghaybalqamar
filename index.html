@@ -1364,6 +1364,7 @@ async function snipCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { err.textContent = 'الكاميرا مش متاحة هنا · Camera not available in this browser'; return; }
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { err.textContent = 'التسجيل مش مدعوم هنا · Recording isn’t supported in this browser'; return; }
   try { SN.ac && SN.ac.resume(); } catch (e) {}
+  snipHalo().play().catch(() => {});          // started inside the tap, so phones allow it
   try {
     SN.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
   } catch (e) { err.textContent = 'اسمح للكاميرا من إعدادات المتصفح · Allow the camera in your browser settings'; return; }
@@ -1399,6 +1400,15 @@ function snipGL() {
   SN.u = { sc: gl.getUniformLocation(p, 'sc'), of: gl.getUniformLocation(p, 'of'), tm: gl.getUniformLocation(p, 'tm') };
 }
 const SNIP_TYPE = new Image(); SNIP_TYPE.src = 'snip/type.png';
+// the opening screen's eclipse, stretched to the frame so its disc covers the middle and only the corona shows, along the edges
+let SNIP_HALO = null;
+function snipHalo() {
+  if (SNIP_HALO) return SNIP_HALO;
+  const v = SNIP_HALO = document.createElement('video'); v.src = 'eclipse.mp4'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  v.addEventListener('ended', () => { v.currentTime = 4.25; v.play().catch(() => {}); });   // past the ring forming: the corona keeps turning
+  document.body.appendChild(v); return v;
+}
 function snipFrame() {
   SN.raf = requestAnimationFrame(snipFrame);
   const v = SN.vid, gl = SN.gl, g = SN.rg, W = SN.rc.width, H = SN.rc.height;
@@ -1409,6 +1419,11 @@ function snipFrame() {
     gl.uniform2fv(SN.u.sc, sc); gl.uniform2fv(SN.u.of, of); gl.uniform1f(SN.u.tm, performance.now() / 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     g.drawImage(SN.gcv, 0, 0);
+    const hv = SNIP_HALO;
+    if (hv && hv.readyState >= 2) {            // disc edge at 98% of the frame each way; screen blend, so the black disc leaves the face untouched
+      const ax = W * .49 * 2.5, ay = H * .49 * 2.5;
+      g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = .7; g.drawImage(hv, W / 2 - ax, H / 2 - ay, ax * 2, ay * 2); g.restore();
+    }
     // the title and the record's name are burned into the video, so every share carries them
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
     g.fillStyle = 'rgba(233,230,223,.95)'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18;
