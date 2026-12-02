@@ -1,0 +1,1421 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script>
+<meta charset="utf-8">
+<base href="/">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>غيب القمر · Ghayb al Qamar</title>
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website"><meta property="og:url" content="https://ghaybalqamar.com/">
+<meta property="og:title" content="غيب القمر · Ghayb al Qamar">
+<meta property="og:image" content="https://ghaybalqamar.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://ghaybalqamar.com/og.jpg">
+<style>
+  @font-face{font-family:"KA Hand Naskh";src:url(ka-hand-naskh.ttf);font-display:block}
+  :root{--paper:#e9e6df;--dim:#8a8a86}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;color:var(--paper)}
+  body{cursor:grab} body.drag{cursor:grabbing} body.point{cursor:pointer} body.focus{cursor:default} body.focus.point{cursor:pointer}
+  /* only the square around the sphere is rendered; the rest of the page is plain black */
+  canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block}
+  #bar{position:fixed;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;display:block;pointer-events:none;z-index:3}
+  #sky3{position:fixed;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;display:block;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
+  #sky3.on{opacity:1}
+  #sky,#twinkle,#cons{position:fixed;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;display:block;pointer-events:none}
+  #fps{position:fixed;left:12px;bottom:12px;font:11px/1.4 ui-monospace,Menlo,monospace;color:#555;white-space:pre;pointer-events:none}
+  .sub{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;pointer-events:none;transition:opacity .8s ease;opacity:0;
+       padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .sub .ar{font:400 17px/1.5 "KA Hand Naskh",serif;color:var(--paper)}
+  .sub .en{margin-top:4px;font:400 10px/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+  #title{position:fixed;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transform:translateY(-50%);
+         font:400 clamp(44px,9vmin,96px)/1 "KA Hand Naskh",serif;color:var(--paper);letter-spacing:.35em;
+         text-shadow:0 0 28px rgba(255,255,255,.18);transition:opacity 1.1s ease,letter-spacing 2.2s cubic-bezier(.2,.7,.2,1)}
+  #title.on{opacity:1;letter-spacing:0}
+  #title small{display:block;margin-top:18px;font:400 10px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.42em;color:var(--dim);text-transform:uppercase}
+  #close{position:fixed;top:calc(max(16px,env(safe-area-inset-top)) + 92px);left:max(16px,env(safe-area-inset-left));width:44px;height:44px;border-radius:50%;
+         border:1px solid rgba(233,230,223,.18);background:rgba(0,0,0,.4);color:var(--paper);font:300 20px/1 "Helvetica Neue",Arial,sans-serif;
+         display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .6s ease}
+  body.focus #close{opacity:1;pointer-events:auto}
+  /* telescope lens over the whole scene */
+  #lens{position:fixed;inset:0;pointer-events:none;z-index:2;transition:opacity .6s}
+  #lens .blur{position:absolute;inset:0;-webkit-backdrop-filter:blur(2.6px) saturate(1.08);backdrop-filter:blur(2.6px) saturate(1.08);
+    -webkit-mask-image:radial-gradient(circle farthest-corner at 50% 50%,transparent 62%,#000 100%);mask-image:radial-gradient(circle farthest-corner at 50% 50%,transparent 62%,#000 100%)}
+  #lens .blur2{position:absolute;inset:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    -webkit-mask-image:radial-gradient(circle farthest-corner at 50% 50%,transparent 80%,#000 110%);mask-image:radial-gradient(circle farthest-corner at 50% 50%,transparent 80%,#000 110%)}
+  #lens .fringe{position:absolute;inset:0;mix-blend-mode:screen;opacity:.55;
+    background:radial-gradient(circle farthest-corner at 50% 50%,transparent 74%,rgba(60,120,255,.10) 86%,rgba(255,150,60,.08) 94%,transparent 100%)}
+  #lens .vig{position:absolute;inset:0;background:radial-gradient(circle farthest-corner at 50% 50%,transparent 60%,rgba(0,0,0,.45) 84%,rgba(0,0,0,.88) 100%)}
+  #lens .glass{position:absolute;inset:0;background:radial-gradient(ellipse 40% 30% at 32% 22%,rgba(255,255,255,.025),transparent 70%)}
+  body.nolens #lens{opacity:0}
+  .sub,#title,#close,#lensbtn{z-index:3}
+  #lensbtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;
+    border:1px solid rgba(233,230,223,.2);background:rgba(0,0,0,.35);color:var(--paper);font:300 17px/1 "Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;cursor:pointer;opacity:.7}
+  #lensbtn:hover{opacity:1}
+  #lensbtn{display:none!important}
+  #btns{position:fixed;z-index:4;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:8px}
+  .pill{appearance:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border-radius:999px;border:1px solid rgba(233,230,223,.28);
+    background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#e9e6df;font:400 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;
+    letter-spacing:.01em;cursor:pointer;transition:background .2s,border-color .2s}
+  .pill:hover{border-color:rgba(233,230,223,.6)}
+  .pill.solid{background:#e9e6df;color:#000;border-color:#e9e6df}
+  .pill[aria-pressed="true"]{background:rgba(233,230,223,.16)}
+  .ic{appearance:none;position:relative;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid rgba(233,230,223,.2);background:rgba(0,0,0,.35);
+    color:#e9e6df;font:300 15px/1 "Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;cursor:pointer;opacity:.7}
+  .ic:hover,.ic.on{opacity:1}
+  #btns{gap:10px}
+  #recbtn span{width:14px;height:14px;border-radius:50%;background:#d8d3c8;transition:all .25s;pointer-events:none}
+  #recbtn.on span{width:12px;height:12px;border-radius:2px;background:#e04a3a}
+  #recbtn b{position:absolute;right:48px;top:50%;transform:translateY(-50%);font:500 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#e9e6df;opacity:.85;pointer-events:none;white-space:nowrap}
+  #sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+  #sheet[hidden]{display:none}
+  #sheet video{max-width:min(92vw,720px);max-height:72vh;border:1px solid rgba(233,230,223,.15);background:#000}
+  #sheet .row{display:flex;gap:10px}
+  /* opening screen: the teaser's eclipse, looping, with START in the black disc */
+  #gate{position:fixed;inset:0;z-index:12;background:#000;display:grid;place-items:center;overflow:hidden;transition:opacity 1.4s ease}
+  #gate.out{opacity:0;pointer-events:none}
+  #gate video{position:absolute;left:50%;top:50%;width:min(118vw,100vh);height:min(118vw,100vh);transform:translate(-50%,-50%);object-fit:cover;pointer-events:none}
+  #start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);appearance:none;border:0;background:none;cursor:pointer;margin:0;
+    width:min(30vw,26vh);height:min(30vw,26vh);border-radius:50%;padding:0 0 0 .5em;display:grid;place-items:center;text-align:center;
+    font:400 12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.5em;color:var(--paper);opacity:0;transition:opacity 1.6s ease,color .4s;-webkit-tap-highlight-color:transparent}
+  #start.on{opacity:1}
+  #start:focus{outline:none}
+  #start.wait{opacity:.35;pointer-events:none}
+  #loader{position:fixed;inset:0;z-index:10;background:#000;display:grid;place-items:center;transition:opacity .9s ease}
+  #loader.out{opacity:0;pointer-events:none}
+  #loader .wrap{display:grid;justify-items:center;gap:22px}
+  #loader canvas{position:static;width:72px;height:72px;transform:none}
+  #loader .bar{width:96px;height:1px;background:rgba(233,230,223,.12);overflow:hidden}
+  #loader .bar i{display:block;height:100%;width:0;background:rgba(233,230,223,.7);transition:width .4s ease}
+  #artbg{position:fixed;left:0;top:0;width:4096px;height:4096px;max-width:none;transform-origin:0 0;opacity:0;pointer-events:none;transition:opacity 1.2s ease;z-index:0}
+  #artbg img{position:absolute;display:block;max-width:none}
+  #plate{left:0;top:0;width:4096px;height:4096px}
+  #artbg .disc{opacity:0;transition:opacity 2.4s ease}
+  #artbg .disc.lit{opacity:1}
+  #sky3,#sky,#twinkle{display:none}
+  #artbg.ready{opacity:var(--art,1)}
+  body.noart #artbg{opacity:.18}
+  /* opening: the room starts dark, lights up slowly, then the buttons and the hint appear */
+  body.waking #artbg{transition:opacity 4s ease}
+  #btns{transition:opacity 1.4s ease}
+  body.intro #btns,body.intro .sub,body.intro #count{opacity:0!important;pointer-events:none!important}
+  #claim{position:fixed;inset:0;z-index:21;background:#000;display:grid;place-items:center;padding:24px;overflow-y:auto;touch-action:auto;-webkit-user-select:text;user-select:text}
+  #claim[hidden]{display:none}
+  #claim .card{width:min(92vw,400px);display:grid;gap:14px;text-align:center;justify-items:stretch}
+  /* the eclipse from the opening screen crowns every claim screen; the black disc holds the number */
+  #claim .ecl{--S:min(80vw,44vh);position:relative;width:var(--S);height:var(--S);justify-self:center;margin:calc(var(--S) * -.06) 0 calc(var(--S) * -.14)}
+  #claim .ecl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  #claim .ecl .disc{position:absolute;inset:0;display:grid;place-items:center;font:400 calc(var(--S) * .17)/1 "KA Hand Naskh",serif;color:var(--paper);
+    opacity:0;animation:discIn 1.6s ease 1.6s forwards}
+  #claim .ecl .disc small{font:400 10px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.42em;padding-left:.42em;color:var(--paper)}
+  #claim .body{position:relative;display:grid;gap:14px;opacity:0;animation:discIn 1.2s ease .9s forwards}
+  @keyframes discIn{to{opacity:1}}
+  #claim .ar{font:400 22px/1.5 "KA Hand Naskh",serif;color:var(--paper)}
+  #claim .ar.s{font-size:16px}
+  #claim .en{font:400 10px/1.6 "Helvetica Neue",Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--dim)}
+  #claim form{display:grid;gap:10px;margin-top:6px}
+  #claim input{appearance:none;height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(233,230,223,.22);background:rgba(233,230,223,.05);
+    color:var(--paper);font:400 15px/1 "Helvetica Neue",Arial,sans-serif;text-align:center;outline:none}
+  #claim input:focus{border-color:rgba(233,230,223,.6)}
+  #claim .row{display:flex;gap:10px;justify-content:center;margin-top:6px}
+  #claim .big{font:400 clamp(38px,9vmin,64px)/1 "KA Hand Naskh",serif;color:var(--paper);margin:6px 0}
+  #claim .err{min-height:14px;font:400 11px/1.4 "Helvetica Neue",Arial,sans-serif;color:#d99b8f}
+  #claim .code{font:500 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.4em;color:var(--paper)}
+  #count.claimable{pointer-events:auto;cursor:pointer}
+  #count{display:none;position:fixed;top:max(26px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));font:400 10px/1 "Helvetica Neue",Arial,sans-serif;
+         letter-spacing:.32em;color:var(--dim);pointer-events:none;opacity:0;transition:opacity 1s}
+</style>
+</head>
+<body>
+<div id="gate"><video id="eclipse" src="eclipse.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video><button id="start">START</button></div>
+<div id="loader"><div class="wrap"><canvas id="ldmoon" width="144" height="144"></canvas><div class="bar"><i></i></div></div></div>
+<script>
+// the loading moon: runs before the 3D code arrives, cycling through its phases
+(function(){
+  var c = document.getElementById('ldmoon'), g = c.getContext('2d'), N = 144, r = 58, cx = N / 2, cy = N / 2, t0 = performance.now();
+  window.__load = { n: 0, total: 7, step: function(){ this.n++; var b = document.querySelector('#loader .bar i'); if (b) b.style.width = Math.min(100, this.n / this.total * 100) + '%'; } };
+  function frame(now){
+    var L = document.getElementById('loader'); if (!L || L.dataset.done) return;
+    var ph = ((now - t0) / 4200 % 1) * Math.PI * 2, k = Math.cos(ph), waxing = ph < Math.PI;
+    g.clearRect(0, 0, N, N);
+    g.fillStyle = '#121212'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();            // the dark side, faintly there
+    g.strokeStyle = 'rgba(233,230,223,.16)'; g.lineWidth = 1; g.stroke();
+    g.save(); g.translate(cx, cy); if (!waxing) g.scale(-1, 1);
+    var gr = g.createRadialGradient(-r * .25, -r * .3, r * .1, 0, 0, r); gr.addColorStop(0, '#e9e6df'); gr.addColorStop(1, '#8d8b85');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
+    g.ellipse(0, 0, Math.max(.01, r * Math.abs(k)), r, 0, Math.PI / 2, -Math.PI / 2, k > 0); g.closePath(); g.fill(); g.restore();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<canvas id="sky3"></canvas><div id="artbg"><img id="plate" data-4k="obs/obs/plate-4k.webp" data-8k="obs/obs/plate-8k.webp" alt="" onload="document.getElementById('artbg').classList.add('ready')"></div><canvas id="sky"></canvas><canvas id="cons"></canvas><canvas id="twinkle"></canvas>
+<canvas id="bar"></canvas>
+
+<button id="lensbtn" hidden></button>
+<div id="btns"><button id="artbtn" class="ic" aria-label="Dim the room" title="Dim">◍</button><button id="recbtn" class="ic" aria-label="Record a clip" title="Record"><span id="reclabel"></span><b id="rectime"></b></button></div>
+<div id="sheet" hidden><video id="clip" playsinline loop muted></video><div class="row"><button id="share" class="pill solid">Share</button><button id="save" class="pill">Save</button><button id="again" class="pill">Back</button></div></div>
+<div class="sub" id="sub"><div class="ar"></div><div class="en"></div></div>
+<div id="title"></div>
+<button id="close" aria-label="Back to the moon">✕</button>
+<div id="count"></div>
+<div id="claim" hidden><div class="card" id="claimCard"></div></div>
+<script type="module">
+import * as THREE from './three.module.min.js';
+
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+// on Retina screens the pixel density already smooths edges, so skip the costly multisampling there
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: true });
+renderer.setClearColor(0x000000, 0);
+// glow layers add light; on a transparent canvas they must add the same amount to alpha, or the browser shows them as grey haze
+const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor,
+  blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
+const DPR_MAX = Math.min(devicePixelRatio, +(Q.get('dpr') || 3)), DPR_MIN = Math.min(DPR_MAX, devicePixelRatio >= 2 ? 1.5 : 1);
+let dpr = DPR_MAX; renderer.setPixelRatio(dpr);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;          // Blender view transform: Standard
+document.body.insertBefore(renderer.domElement, $('sub'));
+
+// ---- the telescope lens: a gentle barrel curve, the same for the 3D scene and every 2D layer
+const LENS_K = +(Q.get('barrel') || .15);
+const LENS = { blur: +(Q.get('lblur') || 4.2), ca: +(Q.get('lca') || 5.5), glow: 0, soft: +(Q.get('lsoft') || 0) };
+const lensOn = () => false;
+const lensF = (rn, k) => { const t = Math.min(1, Math.max(0, (rn - .35) / .65)); return 1 - k * 1.6 * t * t; };   // 1 inside the clear centre
+function distort(x, y) {          // where a point of the flat scene appears through the lens
+  const k = lensOn() ? LENS_K : 0, cx = innerWidth / 2, cy = innerHeight / 2, dx = x - cx, dy = y - cy, f = lensF(Math.hypot(dx, dy) / Math.hypot(cx, cy), k);
+  return [cx + dx * f, cy + dy * f];
+}
+function undistort(x, y) {        // where a point seen through the lens sits in the flat scene (for taps)
+  const k = lensOn() ? LENS_K : 0, cx = innerWidth / 2, cy = innerHeight / 2, R = Math.hypot(cx, cy); let px = x, py = y;
+  for (let i = 0; i < 5; i++) { const f = lensF(Math.hypot(px - cx, py - cy) / R, k); px = cx + (x - cx) / f; py = cy + (y - cy) / f; }
+  return [px, py];
+}
+// the 3D scene is drawn into a buffer first, then through the lens onto the screen, with a slight red/blue split toward the edges
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), postScene = new THREE.Scene();
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { tex: { value: rt.texture }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uWin: { value: new THREE.Vector2(1, 1) }, uK: { value: 0 },
+    uBlur: { value: 0 }, uCA: { value: 0 }, uGlow: { value: 0 }, uSoft: { value: 0 }, uWarp: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D tex; uniform vec4 uRect; uniform vec2 uWin; uniform float uK, uBlur, uCA, uGlow, uSoft, uWarp; varying vec2 vUv;
+    float lensF(float rn){ float t = clamp((rn - .35) / .65, 0., 1.); return 1. - uK * 1.6 * t * t; }
+    vec2 undist(vec2 q){ vec2 c = uWin * .5; float R = length(c); vec2 p = q;
+      for (int i = 0; i < 5; i++) p = c + (q - c) / lensF(length(p - c) / R); return p; }
+    vec4 at(vec2 st){ return texture2D(tex, clamp(st, vec2(.0005), vec2(.9995))); }
+    void main(){
+      vec2 q = vec2(uRect.x + vUv.x * uRect.z, uRect.y + (1. - vUv.y) * uRect.w), c = uWin * .5;
+      vec2 p = undist(q), st = vec2((p.x - uRect.x) / uRect.z, 1. - (p.y - uRect.y) / uRect.w);   // the lens curve, once per pixel
+      vec2 px = vec2(1. / uRect.z, -1. / uRect.w);                                                // one screen pixel in buffer space
+      // measured against the longer side, so the moon (which fits the shorter side) stays sharp; only the outer field softens
+      vec2 dir = q - c; float rn = length(dir) / (.5 * max(uWin.x, uWin.y)); dir = rn > 0. ? normalize(dir) : vec2(0.);
+      float bl = uSoft + uBlur * smoothstep(.56, 1.05, rn);                                       // softer toward the edges
+      vec2 ca = dir * uCA * (smoothstep(.22, .9, rn) + abs(uWarp) * smoothstep(.12, .7, rn) * 1.2) * px;          // starts at the moon's rim; grows while travelling                                                         // colour split grows outward
+      vec4 col;
+      if (bl < .05) { vec4 g = at(st), r = at(st + ca), b = at(st - ca); col = vec4(r.r, g.g, b.b, max(g.a, max(r.a, b.a))); }   // clear centre: one exact sample
+      else {
+      vec4 acc = vec4(0.);
+      for (int i = 0; i < TAPS; i++) {
+        float a = float(i) * 2.39996, rr = sqrt(float(i) + .5) / sqrt(float(TAPS));
+        vec2 o = vec2(cos(a), sin(a)) * rr * bl * px;
+        vec4 g = at(st + o), r = at(st + o + ca), b = at(st + o - ca);
+        acc += vec4(r.r, g.g, b.b, max(g.a, max(r.a, b.a)));
+      }
+      col = acc / float(TAPS);
+      }
+      // travelling: light smears along the line toward the centre, more the further out it is
+      if (abs(uWarp) > .01) { vec4 zb = col; float L = uWarp * smoothstep(.15, .9, rn) * 3.2;
+        for (int i = 1; i <= 7; i++) zb += at(st - dir * px * L * float(i)) * (1. - float(i) / 9.);
+        col = zb / (1. + 7. * .55); }
+      gl_FragColor = vec4(linearToOutputTexel(vec4(col.rgb, 1.)).rgb, col.a);
+    }`,
+  depthTest: false, depthWrite: false, blending: THREE.NoBlending, transparent: true,
+  defines: Math.min(innerWidth, innerHeight) < 700 ? { TAPS: 8 } : { TAPS: 10 },   // phones get a lighter lens
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+const scene = new THREE.Scene();
+scene.background = null;              // deep space is drawn behind, from real star catalogues
+
+// camera: Blender 85mm on a 36mm sensor, 5.9 units from the sphere (Blender -Y becomes three +Z)
+const FOVH = 2 * Math.atan(18 / 85) * 180 / Math.PI;
+const camera = new THREE.PerspectiveCamera(FOVH, 1, 0.1, 100);
+camera.position.set(0, 0, 5.9);
+
+// ---- reflection world: black, with the same soft studio strips Blender's world gives the chrome, plus the lights themselves
+// Blender -> three axes: (x, y, z) -> (x, z, -y)
+const B2T = (x, y, z) => new THREE.Vector3(x, z, -y);
+const LIGHTS = [               // Blender preset C: position, power (W), size
+  { p: B2T(0.5, -2, 5.5), w: 200, s: 2.2 },
+  { p: B2T(-3, 4.5, 2),   w: 70,  s: 1.5 },
+  { p: B2T(3, 4.5, -2),   w: 45,  s: 1.5 },
+  { p: B2T(1.5, -6.5, -3.2), w: 12, s: 3.0 },
+];
+const ease = t => t * t * (3 - 2 * t);
+function equirect(fn) {
+  const W = 1024, H = 512, data = new Float32Array(W * H * 4), v = new THREE.Vector3();
+  for (let y = 0; y < H; y++) {
+    const el = -Math.PI / 2 + (y + .5) / H * Math.PI;          // DataTexture row 0 is the bottom (v = 0)
+    for (let x = 0; x < W; x++) {
+      const az = ((x + .5) / W - .5) * 2 * Math.PI;             // three: u = atan2(z, x) / 2π + 0.5
+      v.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+      const c = fn(v, el), i = (y * W + x) * 4; data[i] = data[i+1] = data[i+2] = c; data[i+3] = 1;
+    }
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true;
+  return t;
+}
+const stops = [[0,0],[.12,0],[.22,.12],[.34,0],[.46,0],[.50,.45],[.54,0],[.62,0],[.66,1],[.70,0],[.80,0],[.84,.6],[.90,0],[.95,.25],[.99,.25],[1,0]];
+const ramp = t => { for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, va] = stops[i-1], [b, vb] = stops[i]; return va + (vb - va) * ease((t - a) / (b - a)); } return 0; };
+const BANDS = +(Q.get('bands') || 1.4), LK = +(Q.get('lk') || 1.0);
+const ld = LIGHTS.map(l => ({ d: l.p.clone().normalize(), r: Math.atan(l.s / 2 / l.p.length()), w: l.w }));
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromEquirectangular(equirect((v, el) => {
+  let c = BANDS * ramp(Math.max(0, Math.sin(el)));
+  for (const l of ld) { const a = Math.acos(Math.min(1, v.dot(l.d))); if (a < l.r * 1.6) c += LK * l.w * 0.06 * Math.max(0, 1 - Math.pow(a / (l.r * 1.6), 4)); }
+  return c;
+})).texture;
+// the floating constellation gets a studio of its own: a big soft panel behind the viewer and a thin strip overhead,
+// so flat chrome facing you reads as polished silver instead of reflecting black space
+const panelDir = new THREE.Vector3(0, Math.sin(.32), Math.cos(.32)).normalize();
+const focusEnv = pmrem.fromEquirectangular(equirect((v, el) => {
+  const d = v.dot(panelDir);
+  let c = 0.012 + 1.9 * ease(Math.min(1, Math.max(0, (d - Math.cos(1.05)) / (Math.cos(.35) - Math.cos(1.05)))));
+  c += 1.4 * Math.exp(-Math.pow((el - 0.95) / 0.05, 2)) * Math.max(0, v.z);         // overhead strip
+  c += 0.5 * Math.exp(-Math.pow((el + 0.35) / 0.08, 2)) * Math.max(0, v.z);         // low bounce
+  return c;
+})).texture;
+
+// diffuse light from the same four lamps (lamps stay fixed to the camera, the sphere turns under them)
+const DL = +(Q.get('dl') || 3.2);
+const LAMPS = LIGHTS.map(l => { const d = new THREE.PointLight(0xffffff, l.w * 0.11 * DL, 0, 2); d.position.copy(l.p); d.userData.base = d.intensity; scene.add(d); return d; });
+// when a constellation is open, the room lamps fade and one sun lights the moon in that song's phase
+const sun = new THREE.DirectionalLight(0xfff6ea, 0); scene.add(sun); scene.add(sun.target);
+// observatory: the room's light on the moon — the oculus above, slightly to the left, as in the teaser render
+// tuned by sampling the live moon against a Blender render of the teaser moon (top-left / top-right / bottom / centre)
+const OBS_KEY = new THREE.DirectionalLight(0xffffff, 8.3); OBS_KEY.position.set(-0.42, 1, 0.18); scene.add(OBS_KEY);
+const OBS_FILL = new THREE.DirectionalLight(0xffffff, .15); OBS_FILL.position.set(0.2, -0.4, 1); scene.add(OBS_FILL);
+let sunK = 0;
+function aimSun(phase) {     // phase 0..7: 0 new (sun behind the moon), 2 first quarter (lit on the right), 4 full (sun behind you), 6 last quarter
+  const th = phase / 8 * Math.PI * 2;
+  sunDir.set(Math.sin(th), phase === 0 ? .02 : .08, -Math.cos(th)).normalize();
+}
+const sunDir = new THREE.Vector3(0, 0, -1);
+let curPhase = -1, WARP = 0;
+// ---- eclipse: for the new moon (غيب القمر) the light sits right behind the sphere, so a corona rims the black disc
+function coronaTexture(streamersOnly = false) {
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
+  const R0 = N / 2 / 3.2;                                    // the moon's edge; the corona reaches ~3 radii out
+  const rays = [], NR = 9; for (let i = 0; i < NR; i++) rays.push([Math.random() * 6.28, 2 + Math.floor(Math.random() * 9), Math.random() * .5 + .2]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + .5 - N / 2, dy = y + .5 - N / 2, r = Math.hypot(dx, dy) / R0, a = Math.atan2(dy, dx);
+    let streak = 1; for (const [ph, f, amp] of rays) streak += amp * Math.pow(.5 + .5 * Math.cos(f * a + ph), 6);
+    const out = Math.max(0, r - 1);
+    let v = r < .985 ? 0 : (streamersOnly ? 0 : .95 * Math.exp(-out / .012) + .30 * Math.exp(-out / (.07 * streak)))   // the bright ring and tight inner corona
+          + (streamersOnly ? .1 * (1 - Math.exp(-out / .05)) : .07) * Math.exp(-out / (.22 * streak));   // fine faint streamers (the outer layer starts soft, no edge)
+    v *= r < 1 ? Math.max(0, (r - .985) / .015) : 1;
+    const fade = Math.min(1, Math.max(0, (1.75 - r) / .45)); v *= fade * fade * (3 - 2 * fade);   // gone well before the frame edge
+    const i = (y * N + x) * 4; v = Math.min(1, v);
+    im.data[i] = 255; im.data[i + 1] = 251; im.data[i + 2] = 245; im.data[i + 3] = 255 * v;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const corona = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: coronaTexture(), transparent: true, opacity: 0, ...ADD, depthWrite: false }));
+const corona2 = new THREE.Mesh(corona.geometry, new THREE.MeshBasicMaterial({ map: coronaTexture(true), transparent: true, opacity: 0, ...ADD, depthWrite: false }));   // streamers only, turning the other way
+corona.renderOrder = corona2.renderOrder = -1; scene.add(corona, corona2);
+// the travelling shimmer: a short bright arc on the ring, soft at both ends
+const shimmer = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, ...ADD, depthWrite: false,
+  map: (() => { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), R0 = N / 2 / 3.2;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = x + .5 - N / 2, dy = y + .5 - N / 2, r = Math.hypot(dx, dy) / R0, a = Math.atan2(dy, dx);
+      const arc = Math.pow(Math.max(0, Math.cos(a)), 14), ring = r < .99 ? 0 : Math.exp(-Math.max(0, r - 1) / .03), v = Math.min(1, arc * ring * 1.2), i = (y * N + x) * 4;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * v; }
+    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() }));
+shimmer.renderOrder = -1; shimmer.visible = false; scene.add(shimmer);
+function updateCorona(now) {
+  const k = curPhase === 0 ? sunK : 0; corona.visible = corona2.visible = k > .001; if (!corona.visible) { shimmer.visible = false; return; }
+  // sized so the bright ring sits exactly on the sphere's silhouette as the camera sees it
+  const zc = sinkZ - .02, dist = camera.position.z - sinkZ, rSil = 1 / Math.sqrt(1 - 1 / (dist * dist)) * (camera.position.z - zc) / dist;
+  const w = rSil * 2 * 3.2;
+  // slightly alive: the two layers turn against each other, the glow breathes on two slow cycles, the streamers swell
+  const t = now / 1000, breathe = .82 + .1 * Math.sin(t * .9) + .08 * Math.sin(t * 2.3 + 1.1);
+  const swell = 1 + .025 * Math.sin(t * .55) + .012 * Math.sin(t * 1.7 + .4);
+  corona.position.set(0, 0, zc); corona.scale.set(w, w, 1); corona.rotation.z = t * .055;
+  corona2.position.set(0, 0, zc - .01); corona2.scale.set(w * 1.04 * swell, w * 1.04 * swell, 1); corona2.rotation.z = -t * .034 + 1.3;
+  corona.material.opacity = k * breathe * .85; corona2.material.opacity = k * (.28 + .14 * (.5 + .5 * Math.sin(t * 1.3 + 2)));
+  // a faint brightening travels slowly round the ring
+  shimmer.position.set(0, 0, zc + .005); shimmer.scale.set(w, w, 1); shimmer.rotation.z = t * .35;
+  shimmer.material.opacity = k * (.35 + .15 * Math.sin(t * .8)); shimmer.visible = true;
+}
+const ENVDIFF = { value: +(Q.get('ed') || 0.12) };   // the world lights the matte surface only faintly; it is there for the chrome
+
+// ---- the sphere
+const tl = new THREE.TextureLoader();
+let loaded = 0, GAME = null;
+const TEXDIR = Math.min(screen.width, screen.height) < 700 ? 'obs/tex/4k/' : 'obs/tex/';      // phones get the lighter 4K set
+const tex = (f, srgb) => { const t = tl.load((/^(color|normal|orm)\./.test(f) ? TEXDIR : 'obs/tex/') + f, () => { loaded++; window.__load && __load.step(); if (loaded === 5 && GAME) ready(); });
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+const mat = new THREE.MeshStandardMaterial({ map: tex('color.webp', true), normalMap: tex('normal.webp', false), roughness: 1, metalness: 1 });
+const orm = tex('orm.webp', false); mat.roughnessMap = orm; mat.metalnessMap = orm;
+mat.onBeforeCompile = sh => {
+  sh.uniforms.envDiffuse = ENVDIFF;
+  sh.fragmentShader = 'uniform float envDiffuse;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>',
+    THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += envDiffuse * getIBLIrradiance( geometryNormal );'));
+};
+const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), mat);
+ball.visible = false; scene.add(ball);
+const glyphNormal = tex('glyph_normal.png', false), glyphAlpha = tex('glyph_alpha.png', false);
+window.__load && __load.step();      // the 3D code itself has arrived
+fetch('obs/tex/game.json').then(r => r.json()).then(g => { GAME = g; window.__load && __load.step(); setupGame(); if (loaded === 5) ready(); });
+
+// ---- sound: soft ambient tones, all in D major pentatonic, through a long reverb and a quiet echo
+let AC = null, OUT = null, REC_DEST = null;
+function audio() {
+  if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const imp = (sec) => { const n = AC.sampleRate * sec, b = AC.createBuffer(2, n, AC.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); } return b; };
+  const rev = AC.createConvolver(); rev.buffer = imp(4.2);
+  const wet = AC.createGain(); wet.gain.value = .6; const dry = AC.createGain(); dry.gain.value = .55;
+  const dl = AC.createDelay(1); dl.delayTime.value = .46; const fb = AC.createGain(); fb.gain.value = .3;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+  const master = AC.createGain(); master.gain.value = .9; const comp = AC.createDynamicsCompressor();
+  OUT = AC.createGain();
+  OUT.connect(dry); OUT.connect(rev); OUT.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(rev);
+  rev.connect(wet); dry.connect(master); wet.connect(master); master.connect(comp); comp.connect(AC.destination);
+  try { REC_DEST = AC.createMediaStreamDestination(); comp.connect(REC_DEST); } catch (e) {}
+}
+// ---- the interlude: plays from the first moment the browser allows (on load if it can, else the first touch, click or key),
+// loops softly, pauses when the tab is hidden or the phone locks, and stops when the page or browser is closed
+const MUSIC = new Audio('interlude.m4a'); MUSIC.loop = true; MUSIC.preload = 'auto'; MUSIC.volume = 0; MUSIC.setAttribute('playsinline', '');
+// loudness follows the camera: quiet from the starting distance, fuller as you move in toward the moon.
+// iPhones ignore an audio element's volume, so once the page has been touched the music runs through Web Audio (MG) instead.
+let musicFade = 0, musicLevel = 0, MG = null;
+const MUSIC_FAR = .2, MUSIC_NEAR = .9;
+function musicVolume() {
+  let k = 0; try { k = obsZ0 ? THREE.MathUtils.clamp((obsZ0 - zoomC) / Math.max(.01, obsZ0 - ZMIN), 0, 1) : 0; } catch (e) {}
+  return musicLevel * (MUSIC_FAR + (MUSIC_NEAR - MUSIC_FAR) * Math.pow(k, .7));
+}
+function musicApply() {
+  const v = musicVolume();
+  if (MG) MG.gain.setTargetAtTime(v, AC.currentTime, .08); else MUSIC.volume = Math.min(1, v);
+}
+function musicRoute() {
+  if (MG || !AC) return;
+  try { const src = AC.createMediaElementSource(MUSIC); MG = AC.createGain(); MG.gain.value = musicVolume(); src.connect(MG); MG.connect(AC.destination);
+    if (REC_DEST) MG.connect(REC_DEST); MUSIC.volume = 1; } catch (e) { MG = null; }
+}
+function fadeMusic(to, ms, then) {
+  cancelAnimationFrame(musicFade); const v0 = musicLevel, t0 = performance.now();
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); musicLevel = v0 + (to - v0) * k; musicApply();
+    if (k < 1) musicFade = requestAnimationFrame(step); else then && then(); };
+  step();
+}
+function musicPlay(e) {
+  if (e && e.type) { audio(); musicRoute(); try { AC && AC.state !== 'running' && AC.resume(); } catch (err) {} }   // a real touch: sound may start now
+  if (document.hidden || !MUSIC.paused) return;
+  MUSIC.play().then(() => fadeMusic(1, 2500)).catch(() => {});      // blocked until the visitor touches the page: tried again then
+}
+function musicStop(hard) { if (hard) { cancelAnimationFrame(musicFade); MUSIC.pause(); musicLevel = 0; musicApply(); } else fadeMusic(0, 400, () => MUSIC.pause()); }
+musicPlay();
+['pointerdown', 'keydown', 'touchend'].forEach(t => document.addEventListener(t, musicPlay, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (document.hidden) return musicStop(true); try { AC && AC.state !== 'running' && AC.resume(); } catch (e) {} musicPlay(); });
+addEventListener('pagehide', () => { musicStop(true); MUSIC.removeAttribute('src'); MUSIC.load(); });   // closing the tab or the browser: silence at once
+addEventListener('pageshow', e => { if (e.persisted) { MUSIC.src = 'interlude.m4a'; musicPlay(); } });   // came back with the browser's back button
+
+const PENTA = [0, 2, 4, 7, 9];                           // D E F# A B
+const deg = d => 146.83 * Math.pow(2, (12 * Math.floor(d / 5) + PENTA[((d % 5) + 5) % 5]) / 12);
+function tone(d, { at = 0, vol = .07, dur = 3.6, att = .035 } = {}) {
+  if (!AC) return; const f = deg(d), t = AC.currentTime + at, g = AC.createGain(), flt = AC.createBiquadFilter();
+  flt.type = 'lowpass'; flt.frequency.value = Math.min(3800, f * 5);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  [[1, 'sine', 1], [2, 'sine', .14], [1.004, 'triangle', .22], [.5, 'sine', .18]].forEach(([m, type, a]) => {
+    const o = AC.createOscillator(), og = AC.createGain(); o.type = type; o.frequency.value = f * m; og.gain.value = a;
+    o.connect(og).connect(flt); o.start(t); o.stop(t + dur + .1); });
+  flt.connect(g).connect(OUT);
+}
+// each song has its own short phrase; every correct letter adds the next note, so a solved title completes it
+const CONTOUR = [0, 2, 1, 3, 2, 4, 3, 5, 4, 6];
+const phrase = (k, j) => 7 + (k % 3) + CONTOUR[j % CONTOUR.length];
+const chord = k => { const r = 5 + (k % 3); [r, r + 2, r + 4, r + 5, r + 7, r + 9].forEach((d, i) => tone(d, { at: i * .11, vol: .055, dur: 5.5 })); tone(r - 5, { vol: .07, dur: 7, att: .4 }); };
+
+// ---- words
+const SUB = {
+  intro: ['دوس علي مرحلة من مراحل القمر', 'Tap a moon phase'],
+  find:  ['دوس علي الحروف بالترتيب عشان تكتب اسم الأغنية', "Tap the letters in order to spell the song's title"],
+  going: ['كمّل · دوس علي آخر حرف عشان ترجع خطوة', 'Keep going · tap the last letter to step back'],
+  wrong: ['مش بالترتيب ده · جرّب تاني', 'Not in that order · try again'],
+  solved:['دوس في أي مكان عشان ترجع للقمر', 'Tap anywhere to return to the moon'],
+};
+function say(key) { const s = $('sub'); s.querySelector('.ar').textContent = SUB[key][0]; s.querySelector('.en').textContent = SUB[key][1]; s.style.opacity = 1; }
+let SOLVED = new Set();
+// ---- the contest: the first ten to find all eight titles are invited to the listening session.
+// The titles are not in this page: each song carries one-way checks (ph per letter, th for the whole title).
+const CONTEST = { endpoint: 'https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec', key: 'obs-c1', opens: '2026-12-03T00:00:00+02:00' };     // endpoint: the Apps Script /exec URL · key: this round's save slot · opens: ISO start time
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.get('api')) CONTEST.endpoint = Q.get('api');   // local testing only
+const PROD = false;   // hidden test page: never talks to the contest, always unlocks with ?all
+if (!PROD && !Q.get('api')) CONTEST.endpoint = '';
+const DEMO_T = ['أغنية ٢', 'أغنية ١', 'أغنية ٣', 'أغنية ٥', 'أغنية ٤', 'أغنية ٦', 'أغنية ٧', 'أغنية ٨'];
+const contestOn = () => !!CONTEST.endpoint && (!CONTEST.opens || Date.now() >= Date.parse(CONTEST.opens));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.has('opens')) CONTEST.opens = Q.get('opens');   // local testing only
+// before the round opens, play is saved in a separate slot, so everyone starts the contest from zero
+CONTEST.key = 'obs-snip-test';   // test page: its own save slot
+const hashT = (str, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16); };
+const salt = k => `gq-obs|${k}|`;
+let FOUND = {};                      // k -> the title this player spelled (only ever known after they solve it)
+let CLAIM = null;                    // what the server said when they claimed
+const DEV = (() => { try { let d = localStorage.getItem('obs-dev'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); localStorage.setItem('obs-dev', d); } return d; } catch (e) { return 'nodev'; } })();
+const saveFound = () => { try { localStorage.setItem(CONTEST.key, JSON.stringify(FOUND)); } catch (e) {} };
+const OUTBOX_KEY = CONTEST.key + '-outbox';
+function post(body) {                // Apps Script: plain-text POST avoids the CORS preflight
+  return fetch(CONTEST.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), keepalive: true }).then(r => r.json());
+}
+function report(ev) {                // every solve goes to the server; if the phone is offline it waits and goes next time
+  if (!contestOn()) return;
+  let box = []; try { box = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch (e) {}
+  box.push(ev); try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(box)); } catch (e) {}
+  flush();
+}
+let flushing = false;
+async function flush() {
+  if (!contestOn() || flushing) return; flushing = true;
+  try {
+    let box = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]');
+    while (box.length) {
+      const r = await post({ act: 'solve', dev: DEV, ...box[0] });
+      if (!r || !r.ok && !r.dup) break;
+      box.shift(); localStorage.setItem(OUTBOX_KEY, JSON.stringify(box));
+    }
+  } catch (e) {} flushing = false;
+}
+const OBS = true;
+{ const PL = $('plate'), phone = Math.min(screen.width, screen.height) < 700;    // phones: 4K plate, larger screens: 8K
+  PL.onerror = () => { if (!PL.src.endsWith(PL.dataset['4k'])) PL.src = PL.dataset['4k']; };
+  PL.src = PL.dataset['4k']; }                 // observatory build: the teaser room replaces the star field
+const PLATE_FIT = +(Q.get('pf') || 1);   // fine-tune if the live moon and the room's moon shadow ever disagree
+let PLATE = null; const DISCS = [];
+fetch('obs/obs/plate.json').then(r => r.json()).then(j => { PLATE = j;
+  if (Q.has('discs')) for (const d of j.discs) { const im = document.createElement('img'); im.className = 'disc'; im.src = `obs/obs/disc-${d.i}.png`;
+    Object.assign(im.style, { left: d.bx + 'px', top: d.by + 'px', width: d.bw + 'px', height: d.bh + 'px' }); $('artbg').appendChild(im); DISCS[d.i] = im; }
+  lightDiscs(); });
+try {
+  if (Q.has('reset')) { [CONTEST.key, OUTBOX_KEY, CONTEST.key + '-claim'].forEach(k => localStorage.removeItem(k)); const u = new URL(location.href); u.searchParams.delete('reset'); history.replaceState(null, '', u); }
+  FOUND = JSON.parse(localStorage.getItem(CONTEST.key) || '{}'); SOLVED = new Set(Object.keys(FOUND).map(Number));
+  CLAIM = JSON.parse(localStorage.getItem(CONTEST.key + '-claim') || 'null');
+} catch (e) {}
+const toAr = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+function count() { const c = $('count'); c.textContent = `${toAr(SOLVED.size)} / ${toAr(8)}`; c.style.opacity = SOLVED.size ? 1 : 0;
+  const can = SOLVED.size === 8 && contestOn(); c.classList.toggle('claimable', can); c.onclick = can ? () => openClaim() : null; }
+const ICONS = [];
+function iconTexture(phase) {        // ring plus lit part, drawn the same way as the engraving
+  const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
+  const th = phase / 8 * Math.PI * 2, rw = .14, gap = .16;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const X = (x + .5) / N * 2 - 1, Y = (y + .5) / N * 2 - 1, r = Math.hypot(X, Y), ri = 1 - rw - gap, Xi = X / ri, Yi = Y / ri;
+    const lim = Math.cos(th) * Math.sqrt(Math.max(0, 1 - Yi * Yi)), inside = Math.hypot(Xi, Yi) <= 1;
+    const lit = inside && (th <= Math.PI ? Xi > lim : Xi < -lim), ring = r <= 1 && r >= 1 - rw;
+    const a = (ring || lit) ? 255 : 0, i = (y * N + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = a;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeIcons() {
+  const T = GAME.tile;
+  SONGS.forEach(s => {
+    const [px, py, R] = s.icon, z = s.iconDir.clone(), yv = s.dir(px, py - 30).sub(s.dir(px, py + 30));
+    yv.addScaledVector(z, -yv.dot(z)).normalize(); const xv = new THREE.Vector3().crossVectors(yv, z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: iconTexture(s.phase), transparent: true, ...ADD, depthWrite: false, opacity: 0 }));
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xv, yv, z)); m.position.copy(z).multiplyScalar(1.006);
+    const w = 2 * Math.tan(s.iconAng) * 1.02; m.scale.set(w, w, 1); m.userData.k = s.k; ball.add(m); ICONS.push(m);
+  });
+}
+function updateIcons(now) {       // a slow breathing glow, staggered per moon, gone while a constellation is open
+  const vis = THREE.MathUtils.clamp((dim - .1) / .9, 0, 1);
+  ICONS.forEach(m => { m.material.opacity = vis * (.1 + .32 * Math.pow(.5 + .5 * Math.sin(now * .0021 + m.userData.k * 1.7), 2)); });
+}
+const MINI = {};
+function makeMinis() {
+  try {
+    const N = 192, r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r2.setPixelRatio(1); r2.setSize(N, N, false); r2.outputColorSpace = THREE.SRGBColorSpace; r2.toneMapping = THREE.NoToneMapping; r2.setClearColor(0, 0);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, 1, .1, 50); cam.position.set(0, 0, 5.6);
+    const re = (t, srgb) => { const n = new THREE.Texture(t.image); n.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; n.anisotropy = 4; n.needsUpdate = true; return n; };
+    const ormT = re(mat.roughnessMap, false);
+    const m = new THREE.MeshStandardMaterial({ map: re(mat.map, true), normalMap: re(mat.normalMap, false), roughnessMap: ormT, metalnessMap: ormT, roughness: 1, metalness: 1 });
+    m.normalScale.set(1.4, 1.4);
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), m); sc.add(moon);
+    moon.rotation.y = -.35;                                                   // a little of the engraving turned toward us
+    const sunL = new THREE.DirectionalLight(0xfff6ea, 6); sc.add(sunL);
+    const earth = new THREE.AmbientLight(0xffffff, .05); sc.add(earth);       // faint earthshine so the dark side still reads as a sphere
+    const rim = new THREE.DirectionalLight(0xdfe6ff, 0); sc.add(rim);
+    for (let ph = 0; ph < 8; ph++) {
+      const th = ph / 8 * Math.PI * 2;
+      sunL.position.set(Math.sin(th), .06, -Math.cos(th)).multiplyScalar(10);
+      rim.intensity = ph === 0 ? 1.2 : 0; rim.position.set(.25, .5, -1).multiplyScalar(10);   // the new moon: only a whisper of light at its edge
+      r2.render(sc, cam);
+      const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(r2.domElement, 0, 0); MINI[ph] = c;
+    }
+    r2.dispose(); r2.forceContextLoss();
+  } catch (e) { console.warn('mini moons', e); }
+}
+function moonImage(s) { return MINI[s.phase] || ICONS.find(m => m.userData.k === s.k).material.map.image; }
+function ready() { lightDiscs();
+  ball.visible = true; makeIcons(); makeMinis(); say('intro'); count();
+  const B = document.body;
+  READY = true; gateCheck();
+  const L = $('loader'); setTimeout(() => { L.classList.add('out'); setTimeout(() => { L.dataset.done = 1; L.remove(); }, 1000); }, 250);
+}
+
+// ---- the claim: all eight found -> name, WhatsApp, Instagram -> the server says where they finished
+const ECLIPSE = disc => `<div class="ecl"><video src="eclipse.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video><div class="disc">${disc}</div></div>`;
+const CL = {
+  form: () => ECLIPSE(`${toAr(8)} / ${toAr(8)}`) + `<div class="body"><div class="ar">لقيت الأغاني التمانية</div><div class="en">You found all eight</div>
+    <div class="ar s">أول ١٠ يوصلوا مدعوين لجلسة الاستماع<br>سيب بياناتك عشان نكلمك</div><div class="en">The first ten are invited to the listening session</div>
+    <form id="claimForm" autocomplete="on">
+      <input name="name" placeholder="الاسم · Name" maxlength="60" required autocomplete="name">
+      <input name="phone" placeholder="واتساب · WhatsApp" inputmode="tel" maxlength="20" required autocomplete="tel">
+      <input name="ig" placeholder="إنستجرام · Instagram @" maxlength="40" required autocapitalize="off" autocorrect="off">
+      <div class="err" id="claimErr"></div>
+      <div class="row"><button class="pill solid" type="submit">Claim</button><button class="pill" type="button" id="claimLater">Later</button></div>
+    </form></div>`,
+  result: c => c.status === 'winner'
+    ? ECLIPSE(toAr(c.rank)) + `<div class="body"><div class="ar">إنت مدعو</div><div class="en">You're #${c.rank} of 10 · you're invited</div>
+       <div class="ar s">هنكلمك على واتساب بالتفاصيل</div><div class="en">We'll message you on WhatsApp with the details</div>
+       ${c.code ? `<div class="code">${c.code}</div>` : ''}<div class="row"><button class="pill" type="button" id="claimClose">Back to the moon</button></div></div>`
+    : c.status === 'waitlist'
+    ? ECLIPSE(toAr(c.rank)) + `<div class="body"><div class="ar">الأماكن العشرة اتملت</div><div class="en">All ten spots are taken · you're #${c.rank} on the waitlist</div>
+       <div class="ar s">لو حد اعتذر هنكلمك</div><div class="en">If a spot opens, we'll message you</div><div class="row"><button class="pill" type="button" id="claimClose">Back to the moon</button></div></div>`
+    : c.status === 'closed'
+    ? ECLIPSE('') + `<div class="body"><div class="ar">المسابقة خلصت</div><div class="en">This round has ended · thank you for playing</div><div class="row"><button class="pill" type="button" id="claimClose">Back to the moon</button></div></div>`
+    : ECLIPSE('') + `<div class="body"><div class="ar">وصلتنا بياناتك</div><div class="en">Received · we'll confirm on WhatsApp</div><div class="row"><button class="pill" type="button" id="claimClose">Back to the moon</button></div></div>`,
+};
+function claimLoop() { const v = $('claimCard').querySelector('video'); if (!v) return; v.addEventListener('ended', () => { v.currentTime = 4.25; v.play().catch(() => {}); }); v.play().catch(() => {}); }
+function openClaim() {
+  const box = $('claim'), card = $('claimCard'); box.hidden = false; setTimeout(claimLoop);
+  if (CLAIM) { card.innerHTML = CL.result(CLAIM); $('claimClose').onclick = () => box.hidden = true; return; }
+  card.innerHTML = CL.form(); $('claimLater').onclick = () => box.hidden = true;
+  $('claimForm').onsubmit = async ev => {
+    ev.preventDefault(); const f = ev.target, err = $('claimErr'), btn = f.querySelector('[type=submit]');
+    const E_ = f.elements, name = E_['name'].value.trim(), phone = E_['phone'].value.replace(/[^\d+]/g, ''), ig = E_['ig'].value.trim().replace(/^@+/, '');
+    if (name.length < 2) { err.textContent = 'اكتب اسمك · Enter your name'; return; }
+    if (phone.replace(/\D/g, '').length < 8) { err.textContent = 'رقم واتساب صحيح · A valid WhatsApp number'; return; }
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) { err.textContent = 'اسم إنستجرام صحيح · A valid Instagram handle'; return; }
+    btn.disabled = true; err.textContent = '…';
+    try {
+      await flush();
+      const r = await post({ act: 'claim', dev: DEV, name, phone, ig, found: FOUND });
+      if (!r || !r.ok) { err.textContent = (r && r.msg) || 'حاول تاني · Try again'; btn.disabled = false; return; }
+      CLAIM = r; try { localStorage.setItem(CONTEST.key + '-claim', JSON.stringify(r)); } catch (e) {}
+      openClaim(); count();
+    } catch (e) { err.textContent = 'مفيش اتصال · No connection, try again'; btn.disabled = false; }
+  };
+}
+if (contestOn()) setTimeout(flush, 4000);
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.has('test')) window.__obsTest = { SONGS: () => SONGS, openSong: s => openSong(s), tapStar: i => tapStar(i), state: () => state, F: () => F, closeSong: () => closeSong(), FOUND: () => FOUND, CLAIM: () => CLAIM, claimDemo: st => { CLAIM = st ? { ok: true, status: st, rank: st === 'winner' ? 3 : st === 'waitlist' ? 2 : '', code: st === 'winner' ? 'K7Q2XM' : '' } : null; openClaim(); }, MUSIC, zoom: () => ({ zoomT, autoZoom, AZ0 }), vol: () => ({ v: musicVolume(), level: musicLevel, routed: !!MG, ac: AC && AC.state, gain: MG && MG.gain.value }) };
+
+// ---- geometry of the constellations on the sphere (same numbers the texture was built from)
+let SONGS = [];
+const half = () => Math.tan(GAME.ang / 2 * Math.PI / 180) / 0.84;
+function setupGame() {
+  const H = half(), T = GAME.tile;
+  SONGS = GAME.songs.map(s => {
+    const slot = GAME.order.indexOf(s.k), [lo, la] = GAME.slots[slot].map(d => d * Math.PI / 180);
+    const c = B2T(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la));
+    // n = c × e in Blender's frame; the axis swap is a proper rotation, so the cross product carries over unchanged
+    const e = B2T(-Math.sin(lo), Math.cos(lo), 0), n = new THREE.Vector3().crossVectors(c, e);
+    const dir = (px, py) => c.clone().addScaledVector(e, (px - T / 2) / (T / 2) * H).addScaledVector(n, -(py - T / 2) / (T / 2) * H).normalize();
+    const P = s.fstars || s.stars, Lt = s.fletters || s.letters, Wd = s.fwords || s.words;      // floating layout
+    const used = new Set(), from = Lt.map(ch => { let j = s.letters.findIndex((c, q) => c === ch && !used.has(q)); if (j < 0) j = 0; used.add(j); return j; });   // its engraved star
+    const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    const bb = { x0: Math.min(...xs) - s.ring, x1: Math.max(...xs) + s.ring, y0: Math.min(...ys) - s.ring, y1: Math.max(...ys) + s.ring };
+    return { ...s, P, Lt, Wd, from, dir, iconDir: dir(s.icon[0], s.icon[1]), iconAng: Math.atan(s.icon[2] / (T / 2) * H), bb, n: s.ph.length, title: null };
+  });
+  SONGS.forEach(s => { const t = FOUND[s.k]; if (t && hashT(salt(s.k) + '#' + t) === s.th) s.title = t; else if (t !== undefined) { delete FOUND[s.k]; SOLVED.delete(s.k); } });
+  if (!PROD && Q.has('all')) SONGS.forEach(s => { s.title = DEMO_T[s.k]; SOLVED.add(s.k); });
+}
+
+// ---- interaction
+const el = document.body;
+let dragging = false, lx = 0, ly = 0, lt = 0, idle = performance.now(), downX = 0, downY = 0, downT = 0, moved = 0;
+const spin = new THREE.Vector3();            // angular velocity (rad/ms), camera space
+const tmpQ = new THREE.Quaternion(), axis = new THREE.Vector3();
+function rotateBy(dx, dy) {                  // pixels
+  if (!isFinite(dx) || !isFinite(dy)) return 0;
+  const k = 2.6 / Math.min(innerWidth, innerHeight);
+  axis.set(dy, dx, 0); const ang = axis.length() * k; if (ang < 1e-7) return 0;
+  axis.normalize(); tmpQ.setFromAxisAngle(axis, ang); ball.quaternion.premultiply(tmpQ); return ang;
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function toNDC(x, y) { const r = renderer.domElement.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+function moonAt(x, y) {
+  if (!SONGS.length) return null; toNDC(x, y); const hit = ray.intersectObject(ball)[0]; if (!hit) return null;
+  const p = ball.worldToLocal(hit.point.clone()).normalize();
+  let best = null; for (const s of SONGS) { const a = p.angleTo(s.iconDir); if (a < s.iconAng * 1.7 && (!best || a < best.a)) best = { s, a }; }
+  return best && best.s;
+}
+let state = 'free';     // free | opening | focus | solving | solved | closing
+let pointer = new THREE.Vector2();
+const PTRS = new Map(); let twist = null;
+let zoomT = 1, zoomC = 1, zoomV = 0;                    // camera distance as a multiple of the starting 5.9 units
+let ZMIN = .52, ZMAX = 1.9; const setZoom = z => { zoomT = Math.min(ZMAX, Math.max(ZMIN, z)); };
+let autoZoom = true, AZ0 = 0; const AUTOZ_IN = .22, AUTOZ_MS = 120000;   // a very slow push in, 22% closer over two minutes, until the visitor zooms themselves
+const twistBy = rad => { axis.set(0, 0, 1); tmpQ.setFromAxisAngle(axis, rad); ball.quaternion.premultiply(tmpQ); };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const moonCentre = () => { const r = renderer.domElement.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function pair() { const [a, b] = [...PTRS.values()]; return { ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) }; }
+el.addEventListener('pointerdown', e => {
+  if (e.target.id === 'close' || e.target.id === 'lensbtn' || e.target.id === 'artbtn' || !!e.target.closest('#btns,#sheet,#claim')) return;
+  audio(); PTRS.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (PTRS.size === 1) { downX = lx = e.clientX; downY = ly = e.clientY; downT = lt = performance.now(); moved = 0; }
+  if (state !== 'free') return;
+  try { el.setPointerCapture(e.pointerId); } catch (err) {} spin.set(0, 0, 0);
+  if (PTRS.size >= 2) { twist = pair(); dragging = false; moved = 1e9; }           // two fingers: twist and turn
+  else { dragging = true; el.classList.add('drag'); }
+});
+el.addEventListener('pointermove', e => {
+  pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1));
+  if (PTRS.has(e.pointerId)) PTRS.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (twist && PTRS.size >= 2) {
+    const p = pair(); twistBy(-wrap(p.ang - twist.ang)); rotateBy(p.mx - twist.mx, p.my - twist.my); autoZoom = false; setZoom(zoomT * twist.dist / p.dist); twist = p; idle = performance.now(); return;
+  }
+  if (dragging) {
+    const now = performance.now(), dt = Math.max(1, now - lt), dx = e.clientX - lx, dy = e.clientY - ly;
+    moved += Math.hypot(dx, dy);
+    if (e.shiftKey) { const [cx, cy] = moonCentre(); twistBy(-wrap(Math.atan2(e.clientY - cy, e.clientX - cx) - Math.atan2(ly - cy, lx - cx))); spin.set(0, 0, 0); }   // desktop twist
+    else { rotateBy(dx, dy); spin.set(dy, dx, 0).multiplyScalar(1 / Math.max(dt, 8)); }
+    lx = e.clientX; ly = e.clientY; lt = now; idle = now;
+  } else if (e.pointerType === 'mouse') {
+    const [ux, uy] = undistort(e.clientX, e.clientY);
+    const over = state === 'free' ? !!(orbitAt(e.clientX, e.clientY) || barAt(e.clientX, e.clientY) || moonAt(ux, uy)) : state === 'focus' ? starAt(ux, uy) >= 0 : false;
+    el.classList.toggle('point', over);
+  }
+});
+const end = e => {
+  PTRS.delete(e.pointerId);
+  if (e.target && (e.target.id === 'close' || e.target.id === 'lensbtn' || e.target.id === 'artbtn' || !!e.target.closest('#btns,#sheet,#claim'))) return;
+  if (twist) { if (PTRS.size < 2) { twist = null; if (PTRS.size === 1) { const p = [...PTRS.values()][0]; lx = p.x; ly = p.y; dragging = state === 'free'; } } return; }
+  if (PTRS.size) return;
+  const tap = state === 'focus' || state === 'solved' ? moved < 16 : (moved < 10 && performance.now() - downT < 700);
+  if (dragging) { dragging = false; el.classList.remove('drag'); idle = performance.now(); if (performance.now() - lt > 80 || tap || e.shiftKey) spin.set(0, 0, 0); }
+  if (!tap) return;
+  const [ux, uy] = undistort(e.clientX, e.clientY);
+  if (state === 'free') { const sb = barAt(e.clientX, e.clientY); if (sb && SOLVED.has(sb.k) && sb.title) { openSnip(sb); return; }
+    const s = orbitAt(e.clientX, e.clientY) || sb || moonAt(ux, uy); if (s) openSong(s); }
+  else if (state === 'focus') { const i = starAt(ux, uy); if (i >= 0) tapStar(i); }
+  else if (state === 'solved') closeSong();
+};
+el.addEventListener('pointerup', end);
+// scroll wheel and trackpad pinch (which arrives as a wheel event with ctrl held)
+addEventListener('wheel', e => { if (state !== 'free') return; e.preventDefault(); autoZoom = false; setZoom(zoomT * Math.exp(e.deltaY * (e.ctrlKey ? .012 : .0016))); idle = performance.now(); }, { passive: false });
+el.addEventListener('pointercancel', e => { PTRS.delete(e.pointerId); if (PTRS.size < 2) twist = null; if (!PTRS.size) { dragging = false; el.classList.remove('drag'); } });
+$('close').addEventListener('click', () => { if (state === 'focus' || state === 'solved') closeSong(); });
+const syncDim = () => $('artbtn').setAttribute('aria-pressed', document.body.classList.contains('noart'));
+$('artbtn').addEventListener('click', () => { document.body.classList.toggle('noart'); syncDim(); try { localStorage.setItem('obs-art', document.body.classList.contains('noart') ? '0' : '1'); } catch (e) {} });
+let keepDark = false; try { keepDark = localStorage.getItem('obs-art') === '0' || Q.has('noart'); } catch (e) {}
+document.body.classList.add('noart', 'intro'); syncDim();
+// ---- opening screen: the eclipse loops until START; START is also the touch that lets the music play
+let READY = false, ENTERED = false, TAPPED = false;
+const ECL = $('eclipse'), LOOP_AT = 4.25;                        // the clip: the eclipse forms (0–4.25 s), then a seamless back-and-forth shimmer
+ECL.addEventListener('ended', () => { ECL.currentTime = LOOP_AT; ECL.play().catch(() => {}); });
+ECL.play().catch(() => {});
+setTimeout(() => $('start').classList.add('on'), 1800);         // the word appears as the ring forms
+function gateCheck() {
+  $('start').classList.toggle('wait', TAPPED && !READY);           // tapped before the site finished loading: hold, then go
+  if (!READY || !TAPPED || ENTERED) return;
+  ENTERED = true; const B = document.body, G = $('gate');
+  G.classList.add('out'); setTimeout(() => { ECL.pause(); G.remove(); }, 1500);
+  setTimeout(() => { if (!keepDark) { B.classList.add('waking'); B.classList.remove('noart'); syncDim(); } }, 2200);   // a moment of the dark room, then the light comes up
+  setTimeout(() => { B.classList.remove('intro', 'waking'); }, keepDark ? 2200 : 2200 + 4200);                     // then the buttons and the hint
+}
+['pointerdown', 'click'].forEach(t => $('start').addEventListener(t, e => { e.stopPropagation(); if (TAPPED) return; TAPPED = true; musicPlay(e); gateCheck(); }));     // the room opens dark; ready() lights it up (unless the visitor chose dark before)
+$('lensbtn').addEventListener('click', () => { document.body.classList.toggle('nolens'); try { localStorage.setItem('obs-lens', document.body.classList.contains('nolens') ? '0' : '1'); } catch (e) {} });
+try { if (localStorage.getItem('obs-lens') === '0' || Q.has('nolens')) document.body.classList.add('nolens'); } catch (e) {}
+addEventListener('keydown', e => { if (e.key === 'Escape' && (state === 'focus' || state === 'solved')) closeSong(); });
+
+// ---- tweens
+const tweens = [];
+function tween(dur, fn, done, delay = 0) { tweens.push({ t0: performance.now() + delay, dur, fn, done }); }
+const io = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// ---- the floating constellation
+let F = null;            // the open song's objects
+let dim = 1, lift = 0, sinkZ = 0;
+const FZ = 1.55;         // the plane the constellation floats on, between the sphere and the camera
+const chromeMat = o => new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: .14, envMap: focusEnv, envMapIntensity: 1, transparent: true, ...o });
+const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
+const unitDot = new THREE.SphereGeometry(1, 12, 8);
+function letterGeo(ch) {
+  const A = GAME.atlas, i = A.chars.indexOf(ch), c = i % A.cols, r = Math.floor(i / A.cols);
+  const g = new THREE.PlaneGeometry(1, 1), uv = g.attributes.uv;
+  for (let j = 0; j < uv.count; j++) uv.setXY(j, (c + uv.getX(j)) / A.cols, 1 - (r + 1 - uv.getY(j)) / A.rows);
+  return g;
+}
+function buildFocus(s) {
+  const g = new THREE.Group(); scene.add(g);
+  const bw = s.bb.x1 - s.bb.x0, bh = s.bb.y1 - s.bb.y0, cx = (s.bb.x0 + s.bb.x1) / 2, cy = (s.bb.y0 + s.bb.y1) / 2;
+  const vis = 2 * (5.9 - FZ) * Math.tan(FOVH * Math.PI / 360);           // visible height (= width) at the float plane
+  const S = Math.min(vis * .8 / bw, vis * .66 / bh);
+  const flat = (px, py) => new THREE.Vector3((px - cx) * S, -(py - cy) * S + vis * .04, FZ);
+  const H = half(), surfK = H / (GAME.tile / 2);                             // tile px -> sphere units near the centre
+  const stars = s.P.map(([px, py], i) => {
+    const [spx, spy] = s.stars[s.from[i]];                                    // where this star is engraved on the moon
+    const lm = chromeMat({ normalMap: glyphNormal, alphaMap: glyphAlpha, roughness: .2, emissive: 0xffffff, emissiveIntensity: 0, depthWrite: false });
+    const letter = new THREE.Mesh(letterGeo(s.Lt[i]), lm); g.add(letter);
+    const nd = Math.max(16, Math.round(2 * Math.PI * s.ring / (GAME.dotR * 6.5)));
+    const dm = chromeMat({ roughness: .1, emissive: 0xffffff, emissiveIntensity: 0 });
+    const dots = new THREE.InstancedMesh(unitDot, dm, nd); dots.frustumCulled = false; g.add(dots);
+    const ph = i * 1.3, dpx = []; for (let q = 0; q < nd; q++) { const t = ph + q / nd * Math.PI * 2; dpx.push([px + s.ring * Math.cos(t), py + s.ring * Math.sin(t)]); }
+    const hit = new THREE.Mesh(new THREE.CircleGeometry(s.ring * S * 1.15, 24), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(flat(px, py)); hit.userData.i = i; g.add(hit);
+    return { px, py, spx, spy, ch: s.Lt[i], letter, lm, dots, dm, dpx, hit, flash: 0, lit: 0, row: null };
+  });
+  const lines = [];
+  for (let i = 0; i < stars.length - 1; i++) {
+    if (s.Wd && s.Wd[i] !== s.Wd[i + 1]) continue;              // two-word titles float as two constellations
+    const a = stars[i], b = stars[i + 1], L = Math.hypot(b.px - a.px, b.py - a.py), ux = (b.px - a.px) / L, uy = (b.py - a.py) / L, gap = s.ring + GAME.lineGap;
+    const m = new THREE.Mesh(unitCyl, chromeMat({ roughness: .12 })); g.add(m);
+    const sL = Math.hypot(b.spx - a.spx, b.spy - a.spy) || 1, sx = (b.spx - a.spx) / sL, sy = (b.spy - a.spy) / sL;
+    lines.push({ m, A: [a.px + ux * gap, a.py + uy * gap], B: [b.px - ux * gap, b.py - uy * gap], sA: [a.spx + sx * gap, a.spy + sy * gap], sB: [b.spx - sx * gap, b.spy - sy * gap] });
+  }
+  return { s, g, S, flat, surfK, stars, lines, seq: [], segs: [], shakeT: 0, out: 0, toRow: 0 };
+}
+const tv = new THREE.Vector3(), tv2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4();
+function placeAt(spx, spy, px, py, k, out) {      // from its engraved place on the moon (k = 0) to its floating place (k = 1)
+  const surf = ball.localToWorld(F.s.dir(spx, spy).multiplyScalar(1.004));
+  return out.copy(surf).lerp(F.flat(px, py), k);
+}
+function orientCyl(m, a, b, r) {
+  tv.subVectors(b, a); const L = tv.length(); m.position.addVectors(a, b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(up, tv.normalize()); m.scale.set(r, Math.max(1e-4, L), r);
+}
+const pa = new THREE.Vector3(), pb = new THREE.Vector3(), dm4 = new THREE.Matrix4(), dq = new THREE.Quaternion(), ds = new THREE.Vector3();
+function updateFocus(now) {
+  if (!F) return;
+  const n = F.stars.length, sc = THREE.MathUtils.lerp(F.surfK, F.S, ease(lift));
+  // gentle parallax: the floating piece tilts toward the pointer so the chrome catches the light
+  const tx = (state === 'focus' || state === 'solving' || state === 'solved') ? pointer.y * .16 : 0, ty = (state === 'focus' || state === 'solving' || state === 'solved') ? -pointer.x * .2 : 0;
+  F.g.rotation.x += (tx - F.g.rotation.x) * .06; F.g.rotation.y += (ty - F.g.rotation.y) * .06;
+  F.g.position.x = F.shakeT && now - F.shakeT < 520 ? Math.sin((now - F.shakeT) * .06) * .035 * (1 - (now - F.shakeT) / 520) : 0;
+  F.g.updateMatrixWorld();
+  const inv = new THREE.Matrix4().copy(F.g.matrixWorld).invert();
+  F.stars.forEach((st, i) => {
+    const k = ease(THREE.MathUtils.clamp(lift * 1.35 - i / n * .35, 0, 1));
+    placeAt(st.spx, st.spy, st.px, st.py, k, pa).applyMatrix4(inv);
+    const glow = Math.max(st.lit * (.35 + .15 * Math.sin(now * .004 + i)), st.flash ? Math.max(0, 1 - (now - st.flash) / 600) : 0);
+    // letter: either on its star, or gathered into the title row
+    const r = F.toRow * (st.row ? 1 : 0);
+    if (st.row) pa.lerp(tv2.copy(st.row), ease(r));
+    const ls = GAME.atlas.cellTile * sc * (1 + .25 * ease(r));
+    st.letter.position.copy(pa); st.letter.scale.set(ls, ls, 1);
+    const lit = Math.min(1, st.lit);       // untraced chrome is a darker silver; a found letter brightens and glows
+    st.lm.envMapIntensity = .62 + .7 * lit; st.dm.envMapIntensity = .5 + 1.0 * lit;
+    st.lm.emissiveIntensity = glow * .55; st.lm.opacity = Math.min(1, lift * 3) * (1 - F.fade) * (1 - F.gone);
+    // ring of dots
+    const spread = 1 + F.out * 1.6, dk = 1 - F.out;
+    for (let q = 0; q < st.dpx.length; q++) {
+      const [x, y] = st.dpx[q], ox = (x - st.px) * spread, oy = (y - st.py) * spread; placeAt(st.spx + ox, st.spy + oy, st.px + ox, st.py + oy, k, pb).applyMatrix4(inv);
+      const rr = GAME.dotR * sc * Math.max(.0001, dk); dm4.compose(pb, dq, ds.set(rr, rr, rr)); st.dots.setMatrixAt(q, dm4);
+    }
+    st.dots.instanceMatrix.needsUpdate = true; st.dm.emissiveIntensity = glow * .9; st.dm.opacity = Math.min(1, lift * 3) * dk * (1 - F.gone);
+  });
+  F.lines.forEach((ln, i) => {
+    const k = ease(THREE.MathUtils.clamp(lift * 1.35 - i / n * .35, 0, 1));
+    placeAt(ln.sA[0], ln.sA[1], ln.A[0], ln.A[1], k, pa).applyMatrix4(inv); placeAt(ln.sB[0], ln.sB[1], ln.B[0], ln.B[1], k, pb).applyMatrix4(inv);
+    orientCyl(ln.m, pa, pb, GAME.dotR * .8 * sc); ln.m.material.opacity = Math.min(1, lift * 3) * (1 - F.out) * .75 * (1 - F.gone); ln.m.material.envMapIntensity = .45;
+  });
+  F.segs.forEach(sg => {
+    const a = F.stars[sg.a], b = F.stars[sg.b], g = Math.min(1, (now - sg.t0) / 260);
+    pa.copy(a.letter.position); pb.copy(b.letter.position);
+    tv.subVectors(pb, pa); const L = tv.length(); if (L < 1e-5) return; tv.normalize();
+    const gap = F.s.ring * sc * 1.05; pa.addScaledVector(tv, gap); pb.copy(pa).addScaledVector(tv, Math.max(0, L - 2 * gap) * ease(g));
+    orientCyl(sg.m, pa, pb, GAME.dotR * 1.0 * sc); orientCyl(sg.h, pa, pb, GAME.dotR * 4.5 * sc);
+    const o = (sg.dying ? Math.max(0, 1 - (now - sg.dying) / 400) : 1) * (1 - F.out) * (1 + F.pulse) * (1 - F.gone);
+    sg.m.material.opacity = o * (.85 + .15 * Math.sin(now * .006 - sg.a)); sg.h.material.opacity = o * (.13 + .06 * Math.sin(now * .004 - sg.a));
+  });
+}
+function addSeg(a, b) {
+  const m = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0xf4f6ff, transparent: true, opacity: 0, ...ADD, depthWrite: false }));
+  const h = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0xdfe6ff, transparent: true, opacity: 0, ...ADD, depthWrite: false }));
+  F.g.add(m); F.g.add(h); F.segs.push({ a, b, m, h, t0: performance.now() });
+}
+function starAt(x, y) {      // nearest letter on screen, within a generous radius around its ring
+  if (!F || state !== 'focus') return -1;
+  const r = renderer.domElement.getBoundingClientRect(), p = new THREE.Vector3(), q = new THREE.Vector3();
+  let best = -1, bd = 1e9;
+  F.stars.forEach((st, i) => {
+    st.letter.getWorldPosition(p); q.copy(p); q.x += F.s.ring * F.S; p.project(camera); q.project(camera);
+    const sx = r.left + (p.x + 1) / 2 * r.width, sy = r.top + (1 - p.y) / 2 * r.height, rr = Math.abs(q.x - p.x) / 2 * r.width;
+    const d = Math.hypot(x - sx, y - sy); if (d < Math.max(rr * 1.6, 34) && d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+
+// ---- the game: tap the letters in title order (same rules as the EP page)
+function tapStar(i) {
+  const seq = F.seq, last = seq[seq.length - 1], st = F.stars[i];
+  if (last === i) { seq.pop(); st.lit = 0; const sg = F.segs.pop(); if (sg) F.g.remove(sg.m, sg.h); tone(phrase(F.s.k, seq.length) - 2, { vol: .04, dur: 2.4 }); say(seq.length ? 'going' : 'find'); return; }
+  if (seq.includes(i)) return;
+  if (hashT(salt(F.s.k) + seq.map(j => F.stars[j].ch).join('') + st.ch) !== F.s.ph[seq.length]) {
+    F.wrong = (F.wrong || 0) + 1;
+    st.flash = performance.now(); F.shakeT = performance.now(); say('wrong');
+    tone(2, { vol: .07, dur: 3 }); tone(0, { at: .16, vol: .06, dur: 3.4 });       // a soft low fall, still in the scale
+    const now = performance.now(); F.segs.forEach(sg => sg.dying = now); state = 'solving';
+    setTimeout(() => { if (!F) return; F.segs.forEach(sg => F.g.remove(sg.m, sg.h)); F.segs = []; F.seq.forEach(j => F.stars[j].lit = 0); F.seq = []; state = 'focus'; say('find'); }, 700);
+    return;
+  }
+  if (last !== undefined && F.s.words[last] === F.s.words[i]) addSeg(last, i);
+  seq.push(i); st.lit = 1; st.flash = performance.now(); tone(phrase(F.s.k, seq.length - 1)); say('going');
+  F.taps = (F.taps || 0) + 1;
+  if (seq.length === F.s.n) { state = 'solving'; setTimeout(solve, 450); }
+}
+function solve() {
+  if (!F) return;
+  const sg = F.s, W = sg.Wd || sg.words;
+  let title = F.seq.map((i, j) => (j && W[F.seq[j - 1]] !== W[i] ? ' ' : '') + F.stars[i].ch).join('');
+  if (hashT(salt(sg.k) + '#' + title) !== sg.th) {          // fall back: same letters, word break from the engraved layout
+    const alt = F.seq.map((i, j) => (j && sg.words[F.seq[j - 1]] !== sg.words[i] ? ' ' : '') + F.stars[i].ch).join('');
+    if (hashT(salt(sg.k) + '#' + alt) === sg.th) title = alt;
+  }
+  sg.title = title; FOUND[sg.k] = title; saveFound();
+  SOLVED.add(sg.k); lightDiscs();
+  report({ k: sg.k, title, at: Date.now(), ms: F.t0 ? Date.now() - F.t0 : 0, taps: F.taps || 0, wrong: F.wrong || 0, n: SOLVED.size });
+  if (SOLVED.size === 8 && contestOn() && !CLAIM) setTimeout(() => { if (!CLAIM) openClaim(); }, 6500);
+  count(); chord(F.s.k); $('sub').style.opacity = 0;
+  // 1) light runs along the whole drawn path
+  tween(700, e => { F.pulse = Math.sin(e * Math.PI) * 1.2; F.stars.forEach((st, i) => { const j = F.seq.indexOf(i); st.lit = 1 + Math.max(0, 1 - Math.abs(e * F.seq.length - j)) * 1.5; }); });
+  // 2) the constellation, now joined in the title's order, lifts off into space and settles among the stars
+  setTimeout(launch, 800);
+}
+function launch() {
+  if (!F) return; const f = F, r = renderer.domElement.getBoundingClientRect(), p = new THREE.Vector3();
+  const from = f.stars.map(st => { st.letter.getWorldPosition(p); p.project(camera); return distort(r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height); });
+  const q = new THREE.Vector3(); f.stars[0].letter.getWorldPosition(p); q.copy(p); q.x += f.s.ring * f.S; p.project(camera); q.project(camera);
+  const ringPx = Math.abs(q.x - p.x) / 2 * r.width, ext = skyShape(f.s)[0].ring;       // so the sky drawing starts at the same size it floats at
+  FLIGHTS.push({ k: f.s.k, from, t0: performance.now() + 120, dur: 2400, size0: ringPx / ext });
+  tone(phrase(f.s.k, 0) + 5, { at: .3, vol: .035, dur: 5 }); tone(phrase(f.s.k, 0) + 7, { at: .9, vol: .03, dur: 6 });
+  state = 'closing'; el.classList.remove('focus', 'point');
+  tween(380, e => { F.gone = e; });
+  tween(1700, e => { const k = io(e); sinkZ = -2.6 * (1 - k); dim = .1 + .9 * k; },
+    () => { scene.remove(F.g); F.g.traverse(o => { if (o.material) o.material.dispose(); }); F = null; state = 'free'; idle = performance.now(); say('intro'); }, 250);
+}
+function openSong(s) {
+  state = 'opening'; spin.set(0, 0, 0); el.classList.remove('point'); $('sub').style.opacity = 0; setZoom(1);
+  // turn the constellation to face the viewer, upright
+  const xs = s.stars.map(p => p[0]), ys = s.stars.map(p => p[1]);
+  const c = s.dir((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
+  const nUp = s.dir(1024, 900).sub(s.dir(1024, 1148)); nUp.addScaledVector(c, -nUp.dot(c)).normalize();
+  const eR = new THREE.Vector3().crossVectors(nUp, c).normalize();
+  m4.set(eR.x, eR.y, eR.z, 0, nUp.x, nUp.y, nUp.z, 0, c.x, c.y, c.z, 0, 0, 0, 0, 1);
+  const q0 = ball.quaternion.clone(), q1 = new THREE.Quaternion().setFromRotationMatrix(m4);
+  F = buildFocus(s); F.out = 0; F.toRow = 0; F.fade = 0; F.pulse = 0; F.gone = 0; lift = 0; aimSun(s.phase); curPhase = s.phase;
+  tone(phrase(s.k, 0) - 5, { vol: .05, dur: 5, att: .5 }); tone(phrase(s.k, 0) - 2, { at: .25, vol: .035, dur: 5, att: .6 });
+  tween(1200, e => ball.quaternion.slerpQuaternions(q0, q1, io(e)));
+  // then the moon sinks back into the dark and the constellation lifts off it
+  tween(1500, e => { const k = io(e); sinkZ = -2.6 * k; dim = 1 - .9 * k; lift = k; }, () => {
+    el.classList.add('focus');
+    if (SOLVED.has(s.k)) { F.seq = s.ph.map(() => -1); autoSolved(); } else { state = 'focus'; F.t0 = Date.now(); say('find'); }
+  }, 900);
+}
+function autoSolved() {        // reopening a song that is already found: its path is drawn and lit, nothing to solve
+  F.seq = titleOrder(F.s); F.seq.forEach((i, j) => { if (j && F.s.words[F.seq[j - 1]] === F.s.words[i]) addSeg(F.seq[j - 1], i); F.stars[i].lit = 1; });
+  state = 'solved'; say('solved');
+}
+function closeSong() {
+  if (!F) return; state = 'closing'; el.classList.remove('focus', 'point'); $('title').classList.remove('on'); $('sub').style.opacity = 0;
+  // from a found title: everything floating simply fades while the moon comes back; otherwise the pieces settle back onto the surface
+  const wasSolved = F.fade > 0;
+  if (wasSolved) tween(600, e => { F.gone = e; });
+  tween(1300, e => { const k = io(e); if (!wasSolved) lift = 1 - k; sinkZ = -2.6 * (1 - k); dim = .1 + .9 * k; if (!wasSolved && k > .85) F.gone = (k - .85) / .15; },
+    () => { scene.remove(F.g); F.g.traverse(o => { if (o.material) o.material.dispose(); }); F = null; state = 'free'; idle = performance.now(); say('intro'); });
+}
+
+// ---- deep space: a real patch of sky well above the Milky Way (Bright Star Catalogue + Gaia), true magnitudes and colours
+const kRGB = k => { const t = k / 100; let r, g, b; r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -.1332); g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -.0755); b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
+  const c = [r, g, b].map(v => Math.max(0, Math.min(255, v)) / 255), m = (c[0] + c[1] + c[2]) / 3; return c.map(v => .6 * m + .4 * v); };
+let STARS = null, BSC_N = 0; const TW = [];
+function decode(buf, magFn) { const dv = new DataView(buf), u8 = new Uint8Array(buf), N = buf.byteLength / 6, out = [];
+  for (let i = 0; i < N; i++) { const l = dv.getUint16(i * 2, true) / 65535 * Math.PI * 2, b = (dv.getUint16(N * 2 + i * 2, true) / 65535 - .5) * Math.PI;
+    out.push([Math.cos(b) * Math.cos(l), Math.cos(b) * Math.sin(l), Math.sin(b), magFn(u8[N * 4 + i]), 2500 + u8[N * 5 + i] / 255 * 27500]); } return out; }
+if (!OBS) Promise.all([
+  fetch('bsc-stars.b64').then(r => r.text()).then(t => decode(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)).buffer, m => m / 255 * 8 - 1.5)),
+  fetch('gaia-stars.bin').then(r => r.arrayBuffer()).then(b => decode(b, m => 6 + m / 255 * 4)),
+]).then(([bsc, gaia]) => { BSC_N = bsc.length; STARS = bsc.concat(gaia.filter(s => s[3] < 9.2)); drawSky(); }).catch(() => {});
+// the stars live on a sphere around the viewer and turn with the moon, so dragging feels like orbiting it through space
+let skyR = null, skyScene = null, skyCam = null, skyPts = null, skyMat = null, streakMat = null, streaks = null, skyFov0 = 50;
+function buildSky() {
+  skyR = new THREE.WebGLRenderer({ canvas: $('sky3'), antialias: false, alpha: false, powerPreference: 'high-performance' });
+  skyR.setClearColor(0x000000, 1); skyScene = new THREE.Scene(); skyCam = new THREE.PerspectiveCamera(50, 1, .1, 100);
+  // start on the same dark patch as before (galactic l ≈ 206°, b ≈ +54°) straight ahead
+  const L0 = 3.6, B0 = .95, c0 = new THREE.Vector3(Math.cos(B0) * Math.cos(L0), Math.cos(B0) * Math.sin(L0), Math.sin(B0)), e = new THREE.Vector3(-Math.sin(L0), Math.cos(L0), 0), n = new THREE.Vector3().crossVectors(c0, e);
+  const N = STARS.length, pos = new Float32Array(N * 3), mag = new Float32Array(N), col = new Float32Array(N * 3), ph = new Float32Array(N);
+  STARS.forEach(([x, y, z, m, K], i) => { const v = new THREE.Vector3(x, y, z);
+    pos.set([v.dot(e) * 50, v.dot(n) * 50, -v.dot(c0) * 50], i * 3); mag[i] = m; col.set(kRGB(K), i * 3); ph[i] = Math.random() * 6.283; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('mag', new THREE.BufferAttribute(mag, 1));
+  g.setAttribute('col', new THREE.BufferAttribute(col, 3)); g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+  skyMat = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uDpr: { value: 1 }, uPx: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float mag, ph; attribute vec3 col; uniform float uT, uDpr, uPx; varying vec3 vC; varying float vA, vCore, vHalo, vSize;
+      void main(){ float flux = pow(10., -.4 * (mag - 6.)), sf = sqrt(flux);
+        vA = min(.95, .07 + .36 * sf); if (flux > 10.) vA *= .86 + .14 * sin(uT * (.6 + fract(ph) ) + ph * 7.);        // only the brightest twinkle
+        vCore = min(1.6, .45 + .28 * sf) * uPx; vHalo = flux > 4. ? vCore * (2.2 + min(2.5, .25 * sf)) : vCore * 1.5;
+        vSize = 2. * max(vHalo, vCore * 1.6) * uDpr; vC = col;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = vSize; }`,
+    fragmentShader: `varying vec3 vC; varying float vA, vCore, vHalo, vSize; uniform float uDpr;
+      void main(){ float r = length(gl_PointCoord - .5) * vSize / uDpr;          // distance from the star, in screen px
+        float a = vA * (exp(-r * r / (vCore * vCore) * 1.4) + (vHalo > vCore * 1.6 ? .22 * exp(-r * r / (vHalo * vHalo) * 3.) : 0.));
+        if (a < .004) discard; gl_FragColor = vec4(vC * a, 1.); }`,
+  });
+  skyPts = new THREE.Points(g, skyMat); skyPts.frustumCulled = false; skyScene.add(skyPts);
+  // streaks: each brighter star also gets a short line whose tail is pulled toward (or away from) the centre while moving
+  const bright = STARS.map((s, i) => i).filter(i => i < BSC_N && STARS[i][3] < 4.6), M = bright.length;     // only the brightest naked-eye stars streak
+  const lp = new Float32Array(M * 6), le = new Float32Array(M * 2), lm = new Float32Array(M * 2), lc = new Float32Array(M * 6);
+  bright.forEach((i, j) => { for (let q = 0; q < 2; q++) { lp.set(pos.subarray(i * 3, i * 3 + 3), (j * 2 + q) * 3); le[j * 2 + q] = q; lm[j * 2 + q] = mag[i]; lc.set(col.subarray(i * 3, i * 3 + 3), (j * 2 + q) * 3); } });
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('endp', new THREE.BufferAttribute(le, 1));
+  lg.setAttribute('mag', new THREE.BufferAttribute(lm, 1)); lg.setAttribute('col', new THREE.BufferAttribute(lc, 3));
+  streakMat = new THREE.ShaderMaterial({ uniforms: { uWarp: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float endp, mag; attribute vec3 col; uniform float uWarp; varying vec3 vC; varying float vA;
+      void main(){ vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); vec2 n = p.xy / p.w; float r = length(n);
+        if (p.w <= 0. || r > 1.5) { gl_Position = vec4(2., 2., 2., 1.); vA = 0.; vC = col; return; }   // only stars in view streak
+        float L = clamp(uWarp * (.02 + .2 * r * r), -.26, .26);  // longer toward the edges, like real motion through space
+        if (endp > .5) n -= n * L;
+        gl_Position = vec4(n * p.w, p.z, p.w);
+        float flux = pow(10., -.4 * (mag - 6.)); vA = min(.6, .1 + .2 * sqrt(flux)) * min(1., abs(uWarp) * 2.6) * (1. - endp); vC = col; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC * vA, 1.); }` });
+  streaks = new THREE.LineSegments(lg, streakMat); streaks.frustumCulled = false; skyScene.add(streaks); if (Q.has('debug')) window.__sky = { M, BSC_N, total: STARS.length };
+}
+function drawSky() {
+  if (OBS) { const d = Math.min(devicePixelRatio, 2); for (const c of [$('cons'), $('bar')]) { c.width = innerWidth * d; c.height = innerHeight * d; } return; }
+  if (!STARS) return; const d = Math.min(devicePixelRatio, 2), W = innerWidth, H = innerHeight;
+  for (const c of [$('sky'), $('twinkle'), $('cons'), $('bar')]) { c.width = W * d; c.height = H * d; }
+  if (!skyR) { buildSky(); requestAnimationFrame(() => $('sky3').classList.add('on')); }
+  skyR.setPixelRatio(d); skyR.setSize(W, H, false);
+  const fovMax = 1.05;                                                              // ~60° across the longer side, as before
+  skyCam.aspect = W / H; skyFov0 = (W >= H ? 2 * Math.atan(Math.tan(fovMax / 2) * H / W) : fovMax) * 180 / Math.PI; skyCam.fov = skyFov0; skyCam.updateProjectionMatrix();
+  skyMat.uniforms.uDpr.value = d; skyMat.uniforms.uPx.value = 1;
+  TW.length = 0;                                                                    // twinkling now happens in the star shader
+}
+// the artwork's ring, scaled and placed so its black-moon hole sits exactly on the 3D moon (artwork moon: centre 957.5, 540.5 · radius 391 px)
+const ART = $('artbg');
+function placeArt() {
+  if (OBS) return placePlate();
+  const D = camera.position.z - sinkZ, CR = renderer.domElement.getBoundingClientRect(), H = CR.height, vf = camera.fov * Math.PI / 180;
+  const R = Math.tan(Math.asin(1 / D)) / Math.tan(vf / 2) * H / 2, c = new THREE.Vector3(0, 0, sinkZ).project(camera);
+  const cx = CR.left + (c.x + 1) / 2 * CR.width, cy = CR.top + (1 - c.y) / 2 * H, k = R / 391;
+  ART.style.transform = `translate(${cx - 1300 * k}px,${cy - 1300 * k}px) scale(${k})`;
+  ART.style.setProperty('--art', (.36 * (.5 + .5 * THREE.MathUtils.clamp((dim - .1) / .9, 0, 1))).toFixed(3));
+}
+// ---- the observatory: a render of the teaser room from the teaser camera, moon hidden but its shadow kept;
+// scaled and placed so that render's moon sits exactly under the live moon, so it follows zoom like the 3D scene
+function placePlate() {
+  if (!PLATE) return;
+  const D = camera.position.z - sinkZ, CR = renderer.domElement.getBoundingClientRect(), H = CR.height, vf = camera.fov * Math.PI / 180;
+  const R = Math.tan(Math.asin(1 / D)) / Math.tan(vf / 2) * H / 2, c = new THREE.Vector3(0, 0, sinkZ).project(camera);
+  const cx = CR.left + (c.x + 1) / 2 * CR.width, cy = CR.top + (1 - c.y) / 2 * H, k = R / PLATE.moon.r * PLATE_FIT;
+  ART.style.transform = `translate(${cx - PLATE.moon.cx * k}px,${cy - PLATE.moon.cy * k}px) scale(${k})`;
+  ART.style.setProperty('--art', (.32 + .68 * THREE.MathUtils.clamp((dim - .1) / .9, 0, 1)).toFixed(3));   // the room dims while a song is open
+}
+function lightDiscs() { if (!PLATE || !SONGS.length) return; SONGS.forEach(s => { const el = DISCS[s.phase]; if (el) el.classList.toggle('lit', SOLVED.has(s.k)); }); }
+/* ---------- screen recording: the room, the moon, the phase row and the title, flattened into one clip ---------- */
+let REC = null, recCtx = null, recCv = null, recChunks = [], recBlob = null, recT0 = 0;
+const PLATE_IMG = $('plate');
+function recFrame() {
+  const W = innerWidth, H = innerHeight, sc = Math.min(2, 1440 / Math.max(W, H) * 1.5, devicePixelRatio || 1);
+  const cw = Math.round(W * sc / 2) * 2, ch = Math.round(H * sc / 2) * 2;
+  if (recCv.width !== cw || recCv.height !== ch) { recCv.width = cw; recCv.height = ch; }
+  const g = recCtx; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch); g.setTransform(sc, 0, 0, sc, 0, 0);
+  // the room: same placement as the CSS layer
+  const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scale\(([-\d.]+)\)/.exec(ART.style.transform || '');
+  if (m && PLATE_IMG.complete && PLATE_IMG.naturalWidth) { const k = +m[3]; g.globalAlpha = document.body.classList.contains('noart') ? .18 : +(getComputedStyle(ART).getPropertyValue('--art') || 1);
+    g.drawImage(PLATE_IMG, +m[1], +m[2], 4096 * k, 4096 * k); g.globalAlpha = 1; }
+  g.drawImage(renderer.domElement, 0, 0, W, H);
+  for (const id of ['cons', 'bar']) { const c = $(id); if (c.width) g.drawImage(c, 0, 0, W, H); }
+  const t = $('title'), op = +getComputedStyle(t).opacity;
+  if (op > .01 && t.firstChild) { const cs = getComputedStyle(t), r = t.getBoundingClientRect(); g.globalAlpha = op; g.fillStyle = cs.color; g.font = `${cs.fontSize} "KA Hand Naskh"`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(t.firstChild.textContent || '', W / 2, r.top + parseFloat(cs.fontSize) * .5); g.globalAlpha = 1; }
+  g.font = '500 11px "Helvetica Neue",Arial,sans-serif'; g.fillStyle = 'rgba(233,230,223,.55)'; g.textAlign = 'center'; g.direction = 'ltr';
+  g.fillText('ZAD · GHAYB AL QAMAR · GHAYBALQAMAR.COM', W / 2, H - 22);
+  const s = Math.floor((performance.now() - recT0) / 1000); $('rectime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  if (s >= 60) stopRec();
+}
+function startRec() {
+  recCv = document.createElement('canvas'); recCtx = recCv.getContext('2d');
+  if (!recCv.captureStream || !window.MediaRecorder) { alert('التسجيل مش مدعوم على المتصفح ده — Recording isn\'t supported in this browser'); return; }
+  recT0 = performance.now(); recFrame();          // size the canvas before the stream starts
+  const tracks = [...recCv.captureStream(30).getVideoTracks()];
+  if (REC_DEST) tracks.push(...REC_DEST.stream.getAudioTracks());
+  const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr; try { mr = new MediaRecorder(new MediaStream(tracks), type ? { mimeType: type, videoBitsPerSecond: 10e6 } : undefined); } catch (e) { return; }
+  recChunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+  mr.onstop = () => { recBlob = new Blob(recChunks, { type: mr.mimeType || type || 'video/mp4' }); const v = $('clip'); v.src = URL.createObjectURL(recBlob); $('sheet').hidden = false; v.play().catch(() => {}); };
+  REC = mr; recT0 = performance.now(); mr.start(250); $('recbtn').classList.add('on'); 
+}
+function stopRec() { const mr = REC; REC = null; $('recbtn').classList.remove('on');  $('rectime').textContent = ''; if (mr && mr.state !== 'inactive') mr.stop(); }
+$('recbtn').addEventListener('click', e => { e.stopPropagation(); try { audio(); AC && AC.resume(); } catch (err) {} REC ? stopRec() : startRec(); });
+const clipName = () => `ghayb-al-qamar.${(recBlob.type || '').includes('webm') ? 'webm' : 'mp4'}`;
+$('again').onclick = () => { $('sheet').hidden = true; URL.revokeObjectURL($('clip').src); };
+$('save').onclick = () => { const a = document.createElement('a'); a.href = $('clip').src; a.download = clipName(); document.body.append(a); a.click(); a.remove(); };
+$('share').onclick = async () => { const f = new File([recBlob], clipName(), { type: recBlob.type });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'غيب القمر' }); } catch (e) {} } else $('save').click(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && REC) stopRec(); });
+function renderSky(now) {
+  if (!skyR) return; skyPts.quaternion.copy(ball.quaternion); streaks.quaternion.copy(ball.quaternion); skyMat.uniforms.uT.value = now / 1000;
+  const f = skyFov0 * (.78 + .22 * zoomC); if (Math.abs(skyCam.fov - f) > .01) { skyCam.fov = f; skyCam.updateProjectionMatrix(); }   // the sky opens up a little as you pull back
+  streakMat.uniforms.uWarp.value = WARP; streaks.visible = Math.abs(WARP) > .015;
+  skyR.render(skyScene, skyCam);
+}
+const METEORS = []; let nextMeteor = performance.now() + 2500;
+function twinkle(now) {                       // the brightest few shimmer faintly; now and then a shooting star crosses
+  const tw = $('twinkle'); if (!tw.width) return; const g = tw.getContext('2d'), d = Math.min(devicePixelRatio, 2), W = innerWidth, H = innerHeight;
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  for (const s of TW) { const k = Math.max(0, Math.sin(now * .001 * s.sp + s.ph)) ** 3 * .45; if (k < .01) continue;
+    const gr = g.createRadialGradient(s.sx, s.sy, 0, s.sx, s.sy, s.rad * 2.6); gr.addColorStop(0, `rgba(${s.r},${s.gg},${s.b},${s.a * k})`); gr.addColorStop(1, `rgba(${s.r},${s.gg},${s.b},0)`);
+    g.fillStyle = gr; g.fillRect(s.sx - s.rad * 2.6, s.sy - s.rad * 2.6, s.rad * 5.2, s.rad * 5.2); }
+  if (now > nextMeteor) {
+    const dir = Math.random() < .5 ? 1 : -1, ang = (Math.PI * (.62 + Math.random() * .16)) * (dir > 0 ? 1 : -1) + (dir > 0 ? 0 : Math.PI);
+    METEORS.push({ x: W * (.1 + Math.random() * .8), y: H * (.04 + Math.random() * .45), vx: Math.cos(ang), vy: Math.abs(Math.sin(ang)),
+      len: 90 + Math.random() * 170, sp: .45 + Math.random() * .5, life: 650 + Math.random() * 650, t0: now, b: .55 + Math.random() * .45 });
+    nextMeteor = now + 3500 + Math.random() * 7500;
+  }
+  for (let i = METEORS.length - 1; i >= 0; i--) {
+    const m = METEORS[i], t = (now - m.t0) / m.life; if (t >= 1) { METEORS.splice(i, 1); continue; }
+    const travel = (now - m.t0) * m.sp, hx = m.x + m.vx * travel, hy = m.y + m.vy * travel, L = m.len * Math.min(1, t * 3);
+    const a = m.b * Math.sin(Math.PI * t) ** .7, gr = g.createLinearGradient(hx, hy, hx - m.vx * L, hy - m.vy * L);
+    gr.addColorStop(0, `rgba(245,248,255,${a})`); gr.addColorStop(.15, `rgba(225,232,255,${a * .55})`); gr.addColorStop(1, 'rgba(200,210,255,0)');
+    g.strokeStyle = gr; g.lineWidth = 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - m.vx * L, hy - m.vy * L); g.stroke();
+    g.fillStyle = `rgba(255,255,255,${a * .9})`; g.beginPath(); g.arc(hx, hy, 1.1, 0, Math.PI * 2); g.fill();
+  }
+  drawCons(now);
+}
+addEventListener('resize', drawSky);
+
+// ---- solved songs live in the sky: their stars joined in the title's order, small and quiet among the real stars
+const FLIGHTS = [];
+function titleOrder(s) { const used = new Set(), L = s.Lt || s.letters; return [...s.title.replace(/\s/g, '')].map(ch => { const i = L.findIndex((c, j) => c === ch && !used.has(j)); used.add(i); return i; }); }
+// ---- the top row: the eight moon phases, one per song, as a lunar cycle read right to left from the new moon
+const BAR = () => { const W = innerWidth, n = 8, slotW = Math.min(W / n, 150), x0 = W / 2 + slotW * n / 2;
+  return { slotW, y: 36, x: ph => x0 - (ph + .5) * slotW, r: Math.max(8, Math.min(16, slotW * .15)) }; };
+function skySlot(k) {        // where a solved title rests: written out just under its moon
+  const b = BAR(), s = SONGS[k], fs = Math.max(11, Math.min(26, b.slotW * .2));
+  return { x: b.x(s.phase), y: b.y + b.r + 10 + fs * .7, fs };
+}
+function drawBar(g, now) {                 // the top row: all eight phases; found ones brighten, the rest breathe softly
+  const b = BAR(); if (!ICONS.length) return;
+  SONGS.forEach(s => {
+    const f = FLIGHTS.find(f => f.k === s.k), arrive = !SOLVED.has(s.k) ? 0 : f ? Math.min(1, Math.max(0, ((now - f.t0) / f.dur - .55) / .4)) : 1;
+    const x = b.x(s.phase), y = b.y, img = moonImage(s), r = b.r * 1.35, breathe = .5 + .5 * Math.sin(now * .0021 + s.k * 1.7);
+    const a = (.5 + .14 * breathe) * (1 - arrive) + .98 * arrive;
+    if (arrive > 0) { const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.4); gr.addColorStop(0, `rgba(230,236,255,${.1 * arrive})`); gr.addColorStop(1, 'rgba(230,236,255,0)'); g.fillStyle = gr; g.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); }
+    if (s.phase === 0) { g.strokeStyle = `rgba(235,240,255,${.55 * a})`; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * .79, 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = a; g.drawImage(img, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+  });
+}
+const orbitAt = () => null;
+function drawWord(g, k, alpha, now) {
+  const sl = skySlot(k), s = SONGS[k]; g.font = `${sl.fs}px "KA Hand Naskh"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = `rgba(236,233,226,${alpha * (.9 + .1 * Math.sin(now * .0012 + k))})`; g.fillText(s.title, sl.x, sl.y);
+}
+function barAt(x, y) {       // which found moon in the top row is under the pointer
+  const b = BAR(); if (Math.abs(y - b.y) > b.r * 2.6) return null;
+  return SONGS.find(s => Math.abs(x - b.x(s.phase)) < Math.max(b.r * 1.8, b.slotW * .4)) || null;
+}
+function skyShape(s) {       // the floating constellation; its letters re-set along each chain in the title's order
+  const SP = s.P || s.stars, SL = s.Lt || s.letters, SW = s.Wd || s.words;
+  const xs = SP.map(p => p[0]), ys = SP.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const ext = (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + s.ring * 2) || 1;
+  const words = s.title.split(/\s+/), to = new Array(SP.length);
+  words.forEach((wd, w) => {
+    let idx = SP.map((_, i) => i).filter(i => SW[i] === w);           // the chain, in its drawn order
+    if (SP[idx[0]][0] < SP[idx[idx.length - 1]][0]) idx.reverse();    // read from its right-hand end
+    [...wd].forEach((ch, j) => { if (idx[j] !== undefined) to[idx[j]] = ch; });
+  });
+  return SP.map((p, i) => ({ x: (p[0] - cx) / ext, y: (p[1] - cy) / ext, from: SL[i], to: to[i] || SL[i], ring: s.ring / ext, w: SW[i] }));
+}
+function drawConstellation(g, pts, t, now, k, size) {       // t: 0 = just left the moon, 1 = settled in the sky
+  // every circle drifts a little on its own slow orbit; the lines stay attached
+  pts.forEach((p, j) => { const amp = 1.8 * t; p.X += amp * Math.sin(now * .00055 + j * 1.3 + k); p.Y += amp * Math.cos(now * .00047 + j * .9 + k * 2.1); });
+  // ring size: grows a little in the sky, but always leaves room for a visible line between neighbours
+  let gapMin = 1e9; for (let j = 0; j < pts.length - 1; j++) if (pts[j].w === pts[j + 1].w) gapMin = Math.min(gapMin, Math.hypot(pts[j + 1].X - pts[j].X, pts[j + 1].Y - pts[j].Y));
+  const rCap = gapMin < 1e8 ? gapMin * (.36 - .06 * t) : 1e9;
+  const RR = j => Math.min(rCap, Math.max(Math.min(8, 2.5 + size * .05), pts[j].ring * size * (1 + .5 * t)));
+  pts.forEach((p, j) => {
+    const tw = .88 + .12 * Math.sin(now * .0011 + j * 1.9 + k), rr = RR(j), nd = 20, dr = Math.max(.7, rr * .06);
+    // the dotted ring
+    g.fillStyle = `rgba(236,240,250,${.75 * tw})`;
+    for (let q = 0; q < nd; q++) { const a = q / nd * Math.PI * 2 + j; g.beginPath(); g.arc(p.X + rr * Math.cos(a), p.Y + rr * Math.sin(a), dr, 0, Math.PI * 2); g.fill(); }
+    // a faint glow so it sits in the sky like a star
+    const gr = g.createRadialGradient(p.X, p.Y, 0, p.X, p.Y, rr * 1.6); gr.addColorStop(0, `rgba(220,228,255,${.09 * tw})`); gr.addColorStop(1, 'rgba(220,228,255,0)');
+    g.fillStyle = gr; g.fillRect(p.X - rr * 1.6, p.Y - rr * 1.6, rr * 3.2, rr * 3.2);
+    // the letter: the scrambled one fades into the right one on the way out
+    const fs = rr * 1.15; g.font = `${fs}px "KA Hand Naskh"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const swap = Math.min(1, Math.max(0, (t - .25) / .5));
+    if (p.from !== p.to && swap < 1) { g.fillStyle = `rgba(240,238,232,${.92 * (1 - swap) * tw})`; g.fillText(p.from, p.X, p.Y + fs * .06); }
+    g.fillStyle = `rgba(240,238,232,${.92 * (p.from === p.to ? 1 : swap) * tw})`; g.fillText(p.to, p.X, p.Y + fs * .06);
+  });
+}
+function drawCons(now) {
+  const c = $('bar'); if (!c.width || !SONGS.length) return; const g = c.getContext('2d'), d = Math.min(devicePixelRatio, 2);
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'source-over';
+  drawBar(g, now); g.globalCompositeOperation = 'lighter';
+  const flying = new Set(FLIGHTS.map(f => f.k));
+  for (const k of SOLVED) if (!flying.has(k)) drawWord(g, k, 1, now);
+  for (let i = FLIGHTS.length - 1; i >= 0; i--) {
+    const f = FLIGHTS[i], t = Math.min(1, Math.max(0, (now - f.t0) / f.dur)), e = io(t), sl = skySlot(f.k), s = SONGS[f.k];
+    // each star heads for its letter's place in the written word (right to left)
+    const ord = titleOrder(s), n = ord.length, step = sl.fs * .5, shape = skyShape(s);
+    const pts = shape.map((p, j) => { const rank = ord.indexOf(j), tx = sl.x + ((n - 1) / 2 - rank) * step, ty = sl.y, [fx, fy] = f.from[j];
+      return { ...p, X: fx + (tx - fx) * e, Y: fy + (ty - fy) * e - Math.sin(Math.PI * e) * 40 }; });
+    const hand = Math.min(1, Math.max(0, (t - .62) / .3)), size = f.size0 * (1 - e) + sl.fs * 3 * e;
+    g.globalAlpha = 1 - hand; drawConstellation(g, pts, e * .6, now, f.k, size); g.globalAlpha = 1;
+    drawWord(g, f.k, hand, now);
+    if (t >= 1) FLIGHTS.splice(i, 1);
+  }
+}
+
+if (Q.has('debug')) window.__bm = { get SONGS() { return SONGS; }, ball, camera, renderer, THREE, openSong: k => openSong(SONGS[k]), tapStar: i => tapStar(i), get F() { return F; }, get state() { return state; } };
+
+function resize() {
+  // the whole window; the shorter side keeps the Blender frame's field of view, so the moon sits exactly as before
+  const W = innerWidth, H = innerHeight, fit = +(Q.get('fit') || (W >= H * .9 ? 1.16 : 1)), half = Math.tan(FOVH * fit * Math.PI / 360);
+  renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); { const v = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(v.x, v.y); }
+  camera.aspect = W / H; camera.fov = (W >= H ? FOVH * fit : 2 * Math.atan(half * H / W) * 180 / Math.PI); camera.updateProjectionMatrix();
+}
+// observatory: start (and stop pulling back) at the teaser's own framing: the room's moon covers 7.46% of the longer side
+let obsZ0 = 0;
+function obsFrame() {
+  const W = innerWidth, H = innerHeight, vf = camera.fov * Math.PI / 180, Rt = 305.74 / 4096 * Math.max(W, H);
+  const t = Rt * 2 * Math.tan(vf / 2) / H, D = Math.sqrt(1 + 1 / (t * t)), z = D / 5.9;
+  const first = !obsZ0; obsZ0 = z; ZMAX = z; ZMIN = Math.min(.52, z * .3);
+  if (first || zoomT > ZMAX) { zoomT = zoomC = z; }
+}
+addEventListener('resize', () => { resize(); obsFrame(); }); resize(); obsFrame();
+drawSky();                         // observatory: size the 2D layers (phase row, constellations) now; there is no star field to trigger it
+
+// keep it smooth: if frames run slow, render at a lower resolution; raise it again when there is headroom
+const fpsEl = Q.has('fps') ? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'fps' }) : null;
+let acc = 0, frames = 0, lastAdj = 0;
+function adapt(dt, now) {
+  return;            // observatory: always render at full device resolution
+  acc += dt; frames++;
+  if (frames < 30) return;
+  const avg = acc / frames; acc = 0; frames = 0;
+  if (fpsEl) fpsEl.textContent = `${(1000 / avg).toFixed(0)} fps · ${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)} · dpr ${dpr.toFixed(2)}`;
+  if (now - lastAdj < 800) return;
+  if (avg > 19 && dpr > DPR_MIN) { dpr = Math.max(DPR_MIN, dpr - 0.25); resize(); lastAdj = now; }
+  else if (avg < 12 && dpr < DPR_MAX) { dpr = Math.min(DPR_MAX, dpr + 0.25); resize(); lastAdj = now; }
+}
+
+let prev = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(50, now - prev); prev = now; adapt(dt, now);
+  for (let i = tweens.length - 1; i >= 0; i--) { const t = tweens[i]; if (now < t.t0) continue; const e = Math.min(1, (now - t.t0) / t.dur); t.fn(e); if (e >= 1) { tweens.splice(i, 1); t.done && t.done(); } }
+  if (state === 'free' && !dragging) {
+    if (spin.lengthSq() > 1e-10) { rotateBy(spin.y * dt, spin.x * dt); spin.multiplyScalar(Math.pow(0.004, dt / 1000)); }
+    else if (now - idle > 2500 && !Q.has('still')) rotateBy(0.012 * dt, 0);      // slow drift when left alone
+  }
+  if (autoZoom && ENTERED && state === 'free') { if (!AZ0) AZ0 = zoomT; const to = AZ0 * (1 - AUTOZ_IN); if (zoomT > to) zoomT = Math.max(to, zoomT - AZ0 * AUTOZ_IN / AUTOZ_MS * dt); }
+  if (!MUSIC.paused) musicApply();
+  { const zp = zoomC; zoomC += (zoomT - zoomC) * Math.min(1, dt / 160); zoomV = (zoomC - zp) / Math.max(1, dt) * 1000; camera.position.z = 5.9 * zoomC; }
+  const warpRaw = THREE.MathUtils.clamp(-zoomV * .38, -.55, .55); WARP += (warpRaw - WARP) * Math.min(1, dt / 90);   // + flying in, - pulling back
+  ball.position.z = sinkZ; mat.envMapIntensity = dim; LAMPS.forEach(l => l.intensity = .3 * l.userData.base * Math.max(.05, dim)); OBS_KEY.intensity = 8.3 * Math.max(.05, dim); OBS_FILL.intensity = .15 * Math.max(.05, dim);   // observatory: room light, measured in sRGB against the Blender moon
+  sunK = THREE.MathUtils.clamp((1 - dim) / .84, 0, 1); sun.intensity = 3.4 * sunK; sun.target.position.set(0, 0, sinkZ); sun.position.copy(sunDir).multiplyScalar(10).add(sun.target.position);
+  updateIcons(now); updateCorona(now); twinkle(now); renderSky(now); placeArt();
+  updateFocus(now);
+  renderer.render(scene, camera);          // observatory: no telescope lens, the scene goes straight to the screen
+  if (REC) recFrame();
+  if (false) { const r = renderer.domElement.getBoundingClientRect();
+  postMat.uniforms.uRect.value.set(r.left, r.top, r.width, r.height); postMat.uniforms.uWin.value.set(innerWidth, innerHeight); postMat.uniforms.uK.value = lensOn() ? LENS_K : 0; { const on = lensOn() ? 1 : 0, u = postMat.uniforms; u.uBlur.value = LENS.blur * on; u.uCA.value = LENS.ca * on; u.uGlow.value = LENS.glow * on; u.uSoft.value = LENS.soft * on; u.uWarp.value = WARP; }
+  renderer.render(postScene, postCam); }
+});
+
+// ---- snippets: a found title's moon in the top row holds a piece of the song.
+// It only plays while you film yourself: the camera opens in grey, the snippet runs, and the video can be saved or shared.
+const SN = { el: null, s: null, ac: null, bufP: null, stream: null, vid: null, gcv: null, gl: null, rc: null, rg: null,
+  raf: 0, mr: null, t0: 0, dur: 0, src: null, blob: null, url: null, music: false };
+function snipCSS() {
+  const st = document.createElement('style'); st.textContent = `
+  #snip{position:fixed;inset:0;z-index:30;background:#000;color:var(--paper);touch-action:manipulation;overflow:hidden}
+  #snip[hidden]{display:none}
+  #snip section{position:absolute;inset:0}
+  #snip section[hidden]{display:none}
+  .s-intro{display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px}
+  #snip canvas{position:static;transform:none;left:auto;top:auto}
+  #snip .s-moon{width:112px;height:112px;margin-bottom:10px}
+  .s-title{font:400 46px/1.15 "KA Hand Naskh",serif;margin-bottom:22px;text-shadow:0 0 28px rgba(255,255,255,.18)}
+  .s-ar{font:400 18px/1.5 "KA Hand Naskh",serif;color:var(--paper)}
+  .s-en{font:400 10px/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+  .s-open{margin-top:26px}
+  .s-err{min-height:1.4em;margin-top:10px;font:400 12px/1.4 "Helvetica Neue",Arial,sans-serif;color:#d99b8f;max-width:30ch}
+  .sx{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:44px;height:44px;border-radius:50%;
+      border:1px solid rgba(233,230,223,.22);background:rgba(0,0,0,.4);color:var(--paper);font:300 20px/1 "Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;cursor:pointer}
+  #snip .s-cv,#snip .s-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:block}
+  .s-hint{position:absolute;left:0;right:0;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 104px);text-align:center;transition:opacity .4s;pointer-events:none}
+  #snip.rec .s-hint{opacity:0}
+  .s-rec{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:84px;height:84px;border:0;background:none;padding:0;cursor:pointer}
+  .s-rec svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .s-rec .tr{fill:none;stroke:rgba(233,230,223,.4);stroke-width:2.5}
+  .s-rec .pg{fill:none;stroke:#e9e6df;stroke-width:2.5;stroke-dasharray:238.76;stroke-dashoffset:238.76}
+  .s-rec i{position:absolute;inset:12px;border-radius:50%;background:#e9e6df;transition:inset .25s,border-radius .25s,background .25s}
+  #snip.rec .s-rec i{inset:29px;border-radius:5px;background:#e9e6df}
+  #snip.wait .s-rec{opacity:.35;pointer-events:none}
+  .s-acts{position:absolute;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+      padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .s-tapsound{position:absolute;left:0;right:0;top:45%;text-align:center;pointer-events:none}
+  `; document.head.appendChild(st);
+}
+function snipUI() {
+  if (SN.el) return SN.el; snipCSS();
+  const d = document.createElement('div'); d.id = 'snip'; d.hidden = true; d.dir = 'rtl';
+  d.innerHTML = `<button class="sx" aria-label="Close">✕</button>
+  <section class="s-intro"><canvas class="s-moon" width="224" height="224"></canvas><div class="s-title"></div>
+    <div class="s-ar">سجّل نفسك عشان تسمعها</div><div class="s-en">Record yourself to listen</div>
+    <button class="pill solid s-open">افتح الكاميرا · Open camera</button><div class="s-err"></div></section>
+  <section class="s-cam" hidden><canvas class="s-cv"></canvas>
+    <div class="s-hint"><div class="s-ar">اضغط وسجّل، والأغنية هتشتغل</div><div class="s-en">Tap to record · the song starts</div></div>
+    <button class="s-rec" aria-label="Record"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pg" cx="42" cy="42" r="38"/></svg><i></i></button></section>
+  <section class="s-done" hidden><video class="s-vid" playsinline loop></video>
+    <div class="s-tapsound" hidden><div class="s-ar">اضغط عشان الصوت</div><div class="s-en">Tap for sound</div></div>
+    <div class="s-acts"><button class="pill s-again">إعادة · Retake</button><button class="pill solid s-share">شارك · Share</button><button class="pill s-save">احفظ · Save</button></div></section>`;
+  document.body.appendChild(d); SN.el = d;
+  // the page behind turns the moon on every touch: keep this screen's touches to itself
+  ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'wheel', 'touchstart', 'touchmove', 'click'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
+  const q = c => d.querySelector(c);
+  q('.sx').onclick = closeSnip;
+  q('.s-open').onclick = snipCamera;
+  q('.s-rec').onclick = () => SN.mr ? snipStop() : snipRec();
+  q('.s-again').onclick = () => { snipClear(); snipCamera(); };
+  q('.s-share').onclick = snipShare;
+  q('.s-save').onclick = snipSave;
+  q('.s-vid').onclick = () => { const v = q('.s-vid'); v.muted = false; v.play().catch(() => {}); q('.s-tapsound').hidden = true; };
+  return d;
+}
+const snipShow = which => ['intro', 'cam', 'done'].forEach(w => SN.el.querySelector('.s-' + w).hidden = w !== which);
+function openSnip(s) {
+  const d = snipUI(); SN.s = s;
+  d.querySelector('.s-title').textContent = s.title || '';
+  d.querySelector('.s-err').textContent = '';
+  const mc = d.querySelector('.s-moon'), g = mc.getContext('2d'); g.clearRect(0, 0, mc.width, mc.height);
+  try { g.drawImage(moonImage(s), 0, 0, mc.width, mc.height); } catch (e) {}
+  snipShow('intro'); d.hidden = false;
+  // the snippet is fetched now, so it is ready by the time they press record
+  try { SN.ac = SN.ac || new (window.AudioContext || window.webkitAudioContext)(); SN.ac.resume(); } catch (e) {}
+  SN.bufP = fetch(`snip-test/snip/${s.k}.m4a`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => SN.ac.decodeAudioData(b, ok, no)));
+  SN.bufP.catch(() => {});
+  SN.music = !MUSIC.paused; if (SN.music) fadeMusic(0, 500);
+}
+async function snipCamera() {
+  const err = SN.el.querySelector('.s-err'); err.textContent = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { err.textContent = 'الكاميرا مش متاحة هنا · Camera not available in this browser'; return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { err.textContent = 'التسجيل مش مدعوم هنا · Recording isn’t supported in this browser'; return; }
+  try { SN.ac && SN.ac.resume(); } catch (e) {}
+  try {
+    SN.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) { err.textContent = 'اسمح للكاميرا من إعدادات المتصفح · Allow the camera in your browser settings'; return; }
+  const v = SN.vid = document.createElement('video'); v.playsInline = true; v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = SN.stream;
+  try { await v.play(); } catch (e) {}
+  snipGL(); snipShow('cam'); SN.el.classList.remove('rec'); SN.el.classList.add('wait');
+  SN.bufP.then(() => SN.el.classList.remove('wait'), () => { SN.el.classList.remove('wait'); });
+  cancelAnimationFrame(SN.raf); snipFrame();
+}
+// the grey: luminance through a soft S-curve, near-black shadows, the site's paper white on top, a little grain and a vignette
+function snipGL() {
+  if (SN.gl) return;
+  const W = 720, H = 1280;
+  SN.rc = SN.el.querySelector('.s-cv'); SN.rc.width = W; SN.rc.height = H; SN.rg = SN.rc.getContext('2d');
+  const c = SN.gcv = document.createElement('canvas'); c.width = W; c.height = H;
+  const gl = SN.gl = c.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 uv;uniform sampler2D t;uniform vec2 sc,of;uniform float tm;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec2 q=vec2(1.-uv.x,1.-uv.y);vec3 c=texture2D(t,q*sc+of).rgb;
+      float l=dot(c,vec3(.2126,.7152,.0722));l=clamp((l-.035)/.93,0.,1.);l=mix(l,l*l*(3.-2.*l),.5);
+      vec2 d=uv-.5;l*=1.-.62*dot(d*vec2(1.,.8),d*vec2(1.,.8));
+      l+=(h(floor(gl_FragCoord.xy)+fract(tm*7.)*91.)-.5)*.055;
+      gl_FragColor=vec4(mix(vec3(.01),vec3(.913,.902,.875),clamp(l,0.,1.)),1.);}`));
+  gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+  [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+  SN.u = { sc: gl.getUniformLocation(p, 'sc'), of: gl.getUniformLocation(p, 'of'), tm: gl.getUniformLocation(p, 'tm') };
+}
+function snipFrame() {
+  SN.raf = requestAnimationFrame(snipFrame);
+  const v = SN.vid, gl = SN.gl, g = SN.rg, W = SN.rc.width, H = SN.rc.height;
+  if (v && v.readyState >= 2 && v.videoWidth) {
+    const A = W / H, B = v.videoWidth / v.videoHeight;      // crop the camera to fill the 9:16 frame
+    const sc = B > A ? [A / B, 1] : [1, B / A], of = B > A ? [(1 - A / B) / 2, 0] : [0, (1 - B / A) / 2];
+    gl.viewport(0, 0, W, H); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+    gl.uniform2fv(SN.u.sc, sc); gl.uniform2fv(SN.u.of, of); gl.uniform1f(SN.u.tm, performance.now() / 1000);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    g.drawImage(SN.gcv, 0, 0);
+    // the title and the record's name are burned into the video, so every share carries them
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+    g.fillStyle = 'rgba(233,230,223,.95)'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18;
+    g.font = '400 64px "KA Hand Naskh", serif'; g.fillText(SN.s.title || '', W / 2, H - 370);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(233,230,223,.6)'; g.font = '400 30px "KA Hand Naskh", serif'; g.fillText('زاد · غيب القمر', W / 2, H - 306);
+  }
+  if (SN.mr && SN.ac) {
+    const k = Math.min(1, Math.max(0, (SN.ac.currentTime - SN.t0) / SN.dur));
+    SN.el.querySelector('.pg').style.strokeDashoffset = 238.76 * (1 - k);
+  }
+}
+async function snipRec() {
+  let buf; try { buf = await SN.bufP; } catch (e) { return; }
+  const ac = SN.ac; try { await ac.resume(); } catch (e) {}
+  const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buf; src.connect(g); g.connect(ac.destination); g.connect(dest);
+  const vt = SN.rc.captureStream(30).getVideoTracks()[0];
+  const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+    .find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr; try { mr = new MediaRecorder(new MediaStream([vt, ...dest.stream.getAudioTracks()]), type ? { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 160000 } : undefined); }
+  catch (e) { SN.el.querySelector('.s-err').textContent = 'التسجيل مش مدعوم هنا · Recording isn’t supported in this browser'; return; }
+  const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => { vt.stop(); const t = (mr.mimeType || type || 'video/mp4').split(';')[0]; snipDone(new Blob(chunks, { type: t })); };
+  mr.start(250); SN.mr = mr; SN.src = src; SN.dur = buf.duration; SN.t0 = ac.currentTime + .12; src.start(SN.t0);
+  src.onended = () => setTimeout(() => { try { mr.state !== 'inactive' && mr.stop(); } catch (e) {} }, 150);
+  SN.el.classList.add('rec');
+}
+function snipStop() { try { SN.src && SN.src.stop(); } catch (e) {} }
+function snipCamOff() {
+  cancelAnimationFrame(SN.raf);
+  if (SN.stream) SN.stream.getTracks().forEach(t => t.stop()); SN.stream = null;
+  if (SN.vid) SN.vid.srcObject = null; SN.vid = null;
+}
+function snipDone(blob) {
+  SN.mr = null; SN.src = null; SN.el.classList.remove('rec'); SN.el.querySelector('.pg').style.strokeDashoffset = 238.76;
+  snipCamOff(); SN.blob = blob; if (SN.url) URL.revokeObjectURL(SN.url); SN.url = URL.createObjectURL(blob);
+  const v = SN.el.querySelector('.s-vid'); v.src = SN.url; v.muted = false; snipShow('done');
+  v.play().then(() => { SN.el.querySelector('.s-tapsound').hidden = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); SN.el.querySelector('.s-tapsound').hidden = false; });
+}
+function snipFile() {
+  const ext = /webm/.test(SN.blob.type) ? 'webm' : 'mp4';
+  return new File([SN.blob], `ghayb-al-qamar-${SN.s.k + 1}.${ext}`, { type: SN.blob.type || 'video/mp4' });
+}
+async function snipShare() {
+  if (!SN.blob) return; const f = snipFile();
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+  snipSave();
+}
+function snipSave() {
+  if (!SN.blob) return; const f = snipFile();
+  // iPhones save a video from the share sheet ("Save Video"); elsewhere it downloads
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); return; }
+  const a = document.createElement('a'); a.href = SN.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+function snipClear() {
+  const v = SN.el.querySelector('.s-vid'); v.pause(); v.removeAttribute('src'); v.load();
+  if (SN.url) URL.revokeObjectURL(SN.url); SN.url = null; SN.blob = null;
+}
+function closeSnip() {
+  snipStop(); if (SN.mr) { SN.mr.onstop = null; try { SN.mr.stop(); } catch (e) {} SN.mr = null; }
+  snipCamOff(); snipClear(); SN.el.classList.remove('rec', 'wait'); SN.el.hidden = true;
+  if (SN.music && !document.hidden) { MUSIC.play().catch(() => {}); fadeMusic(1, 1500); }
+}
+</script>
+</body>
+</html>
