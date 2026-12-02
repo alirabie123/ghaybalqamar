@@ -1240,7 +1240,7 @@ function snipCSS() {
   #snip{position:fixed;inset:0;z-index:30;background:#000;color:var(--paper);touch-action:manipulation;overflow:hidden}
   #snip[hidden]{display:none}
   #snip section{position:absolute;inset:0}
-  #snip section[hidden]{display:none}
+  #snip section[hidden],#snip [hidden]{display:none!important}
   .s-intro{display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px}
   #snip canvas{position:static;transform:none;left:auto;top:auto}
   #snip .s-moon{width:112px;height:112px;margin-bottom:10px}
@@ -1263,6 +1263,13 @@ function snipCSS() {
   #snip.wait .s-rec{opacity:.35;pointer-events:none}
   .s-acts{position:absolute;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
       padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .s-row2{display:flex;gap:8px;justify-content:center;width:100%}
+  .s-ttgo{position:absolute;inset:auto 0 0 0;padding:22px max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+      background:linear-gradient(transparent,rgba(0,0,0,.92) 18%);display:grid;justify-items:center;gap:6px;text-align:center}
+  .s-ttgo[hidden]{display:none}
+  .s-ttgo .s-small{font-size:15px;margin-top:10px;max-width:32ch}
+  .s-ttgo .s-en{max-width:42ch}
+  .s-ttgo .pill{margin-top:10px;text-decoration:none}
   .s-tapsound{position:absolute;left:0;right:0;top:45%;text-align:center;pointer-events:none}
   `; document.head.appendChild(st);
 }
@@ -1278,7 +1285,13 @@ function snipUI() {
     <button class="s-rec" aria-label="Record"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pg" cx="42" cy="42" r="38"/></svg><i></i></button></section>
   <section class="s-done" hidden><video class="s-vid" playsinline loop></video>
     <div class="s-tapsound" hidden><div class="s-ar">اضغط عشان الصوت</div><div class="s-en">Tap for sound</div></div>
-    <div class="s-acts"><button class="pill s-again">إعادة · Retake</button><button class="pill solid s-share">شارك · Share</button><button class="pill s-save">احفظ · Save</button></div></section>`;
+    <div class="s-acts"><button class="pill solid s-tt">تيك توك · TikTok</button><button class="pill s-share">شارك · Share</button>
+      <div class="s-row2"><button class="pill s-save">احفظ · Save</button><button class="pill s-again">إعادة · Retake</button></div></div>
+    <div class="s-ttgo" hidden><div class="s-ar">اختار تيك توك من القايمة</div><div class="s-en">Pick TikTok in the list</div>
+      <div class="s-ar s-small">مش موجود؟ احفظ الفيديو، وافتح تيك توك وارفعه من الصور. الهاشتاجات اتنسخت، الصقها في الوصف</div>
+      <div class="s-en">Not there? Save the video, then upload it in TikTok from your photos. The hashtags are copied: paste them in the caption</div>
+      <a class="pill solid s-ttopen" href="https://www.tiktok.com/" target="_blank" rel="noopener">افتح تيك توك · Open TikTok</a>
+      <button class="pill s-ttback">رجوع · Back</button></div></section>`;
   document.body.appendChild(d); SN.el = d;
   // the page behind turns the moon on every touch: keep this screen's touches to itself
   ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'wheel', 'touchstart', 'touchmove', 'click'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
@@ -1288,6 +1301,8 @@ function snipUI() {
   q('.s-rec').onclick = () => SN.mr ? snipStop() : snipRec();
   q('.s-again').onclick = () => { snipClear(); snipCamera(); };
   q('.s-share').onclick = snipShare;
+  q('.s-tt').onclick = snipTikTok;
+  q('.s-ttback').onclick = () => { q('.s-ttgo').hidden = true; q('.s-acts').hidden = false; };
   q('.s-save').onclick = snipSave;
   q('.s-vid').onclick = () => { const v = q('.s-vid'); v.muted = false; v.play().catch(() => {}); q('.s-tapsound').hidden = true; };
   return d;
@@ -1398,6 +1413,15 @@ function snipFile() {
   const ext = /webm/.test(SN.blob.type) ? 'webm' : 'mp4';
   return new File([SN.blob], `ghayb-al-qamar-${SN.s.k + 1}.${ext}`, { type: SN.blob.type || 'video/mp4' });
 }
+// TikTok has no web upload: the phone's share sheet hands the video to the TikTok app when it is installed.
+// The hashtags go on the clipboard first, so they can be pasted into the caption.
+const SNIP_TAGS = '#غيب_القمر #زاد #GhaybAlQamar #ZAD';
+async function snipTikTok() {
+  if (!SN.blob) return; const f = snipFile(), q = c => SN.el.querySelector(c);
+  try { navigator.clipboard.writeText(SNIP_TAGS).catch(() => {}); } catch (e) {}   // not awaited: the share sheet needs the same tap
+  q('.s-acts').hidden = true; q('.s-ttgo').hidden = false;
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} }
+}
 async function snipShare() {
   if (!SN.blob) return; const f = snipFile();
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
@@ -1410,6 +1434,7 @@ function snipSave() {
   const a = document.createElement('a'); a.href = SN.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
 }
 function snipClear() {
+  SN.el.querySelector('.s-ttgo').hidden = true; SN.el.querySelector('.s-acts').hidden = false;
   const v = SN.el.querySelector('.s-vid'); v.pause(); v.removeAttribute('src'); v.load();
   if (SN.url) URL.revokeObjectURL(SN.url); SN.url = null; SN.blob = null;
 }
