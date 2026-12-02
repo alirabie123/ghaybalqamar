@@ -100,7 +100,8 @@ const MODE = Q.get('mode') === 'portal' ? 'portal' : 'rise';   // portal: the di
 const $ = id => document.getElementById(id);
 const show = (id, on) => $(id).classList.toggle('on', on);
 
-if (Q.has('test')) installTestCamera();         // desktop check: feeds a moving picture of the card instead of a camera
+if (Q.has('test')) installTestCamera();
+const DEMO = Q.has('demo');                    // no printed card needed: a virtual card is held steady in front of the camera and the whole sequence plays         // desktop check: feeds a moving picture of the card instead of a camera
 
 $('go').onclick = async () => {
   $('go').disabled = true; $('err').textContent = '';
@@ -244,9 +245,31 @@ async function start() {
   addEventListener('pointermove', e => { if (drag == null) return; userSpin += (e.clientX - drag) * 0.012; drag = e.clientX; });
   addEventListener('pointerup', () => { drag = null; });
 
+  // demo: the printed card drawn in 3D (with the same hole), so the moon has something to rise from
+  if (DEMO) {
+    const art = tl.load(TARGET_IMG); art.colorSpace = THREE.SRGBColorSpace; art.offset.set(.5, .5);
+    const cs = new THREE.Shape(); cs.moveTo(-.5, -.5); cs.lineTo(.5, -.5); cs.lineTo(.5, .5); cs.lineTo(-.5, .5);
+    const ch = new THREE.Path(); ch.absarc(0, 0, R, 0, Math.PI * 2, true); cs.holes.push(ch);
+    const card = new THREE.Mesh(new THREE.ShapeGeometry(cs, 128), new THREE.MeshBasicMaterial({ map: art }));
+    card.renderOrder = -3; g.add(card);
+    // the invisible table around the card: hides the black well wherever it would show outside the hole
+    const tb = new THREE.Shape(); tb.moveTo(-20, -20); tb.lineTo(20, -20); tb.lineTo(20, 20); tb.lineTo(-20, 20);
+    const th = new THREE.Path(); th.absarc(0, 0, R, 0, Math.PI * 2, true); tb.holes.push(th);
+    occluder.geometry.dispose(); occluder.geometry = new THREE.ShapeGeometry(tb, 128);
+  }
+
   await mind.start();
-  show('intro', false); show('scan', true);
-  detectLoop(mind);
+  show('intro', false);
+  if (DEMO) {
+    mind.controller.stopProcessVideo();                 // no tracking: the card stays put
+    const e0 = camera.projectionMatrix.elements[0], e5 = camera.projectionMatrix.elements[5];
+    const d = e0 / (2 * .72);                           // the card fills ~72% of the screen width
+    const S = 1000;                                     // MindAR's world is in image pixels (near plane at 10): card 1 unit → 1000
+    g.matrixAutoUpdate = true; g.visible = true; g.scale.setScalar(S);
+    g.position.set(0, -.18 * d * 2 / e5 * S, -d * S);  // a little below centre, room for the moon to rise
+    g.rotation.set(-.85, 0, 0);                         // lying back like a card on a table
+    found = true;
+  } else { show('scan', true); detectLoop(mind); }
 
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
@@ -338,7 +361,7 @@ function installTestCamera() {
     const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
     const draw = t => { x.fillStyle = '#6b655c'; x.fillRect(0, 0, 1280, 720);
       x.save(); x.translate(640 + Math.sin(t / 1300) * 30, 360 + Math.cos(t / 1700) * 16); x.rotate(Math.sin(t / 2100) * .08);
-      x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-196, -186, 400, 400); x.drawImage(img, -200, -200, 400, 400); x.restore();
+      if (!Q.has('demo')) { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-196, -186, 400, 400); x.drawImage(img, -200, -200, 400, 400); } x.restore();   // demo: an empty table, only the virtual card
       requestAnimationFrame(draw); };
     requestAnimationFrame(draw);
     return c.captureStream(30);
