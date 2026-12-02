@@ -623,6 +623,8 @@ let SONGS = [];
 const half = () => Math.tan(GAME.ang / 2 * Math.PI / 180) / 0.84;
 function setupGame() {
   const H = half(), T = GAME.tile;
+  const TRACK_PHASE = { 1: 0, 0: 1, 2: 2, 4: 3, 3: 4, 5: 5, 6: 6, 7: 7 };   // k -> slot: Mahrab, Ya Leil, Ezay Aseeb, Al Nehaya, Interlude, Mesahat, Khesert Nafsy, Fakrah
+  GAME.songs.forEach(s => { s.phase = TRACK_PHASE[s.k]; });
   SONGS = GAME.songs.map(s => {
     const slot = GAME.order.indexOf(s.k), [lo, la] = GAME.slots[slot].map(d => d * Math.PI / 180);
     const c = B2T(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la));
@@ -703,7 +705,8 @@ const end = e => {
   if (dragging) { dragging = false; el.classList.remove('drag'); idle = performance.now(); if (performance.now() - lt > 80 || tap || e.shiftKey) spin.set(0, 0, 0); }
   if (!tap) return;
   const [ux, uy] = undistort(e.clientX, e.clientY);
-  if (state === 'free') { const s = orbitAt(e.clientX, e.clientY) || barAt(e.clientX, e.clientY) || moonAt(ux, uy); if (s) openSong(s); }
+  if (state === 'free') { const sb = barAt(e.clientX, e.clientY); if (sb && SOLVED.has(sb.k) && sb.title) { openSnip(sb); return; }   // a found moon in the top row plays its snippet
+    const s = orbitAt(e.clientX, e.clientY) || sb || moonAt(ux, uy); if (s) openSong(s); }
   else if (state === 'focus') { const i = starAt(ux, uy); if (i >= 0) tapStar(i); }
   else if (state === 'solved') closeSong();
 };
@@ -1253,6 +1256,219 @@ renderer.setAnimationLoop(now => {
   postMat.uniforms.uRect.value.set(r.left, r.top, r.width, r.height); postMat.uniforms.uWin.value.set(innerWidth, innerHeight); postMat.uniforms.uK.value = lensOn() ? LENS_K : 0; { const on = lensOn() ? 1 : 0, u = postMat.uniforms; u.uBlur.value = LENS.blur * on; u.uCA.value = LENS.ca * on; u.uGlow.value = LENS.glow * on; u.uSoft.value = LENS.soft * on; u.uWarp.value = WARP; }
   renderer.render(postScene, postCam); }
 });
+
+// ---- snippets: a found title's moon in the top row holds a piece of the song.
+// It only plays while you film yourself: the camera opens in grey, the snippet runs, and the video can be saved or shared.
+const SN = { el: null, s: null, ac: null, bufP: null, stream: null, vid: null, gcv: null, gl: null, rc: null, rg: null,
+  raf: 0, mr: null, t0: 0, dur: 0, src: null, blob: null, url: null, music: false };
+function snipCSS() {
+  const st = document.createElement('style'); st.textContent = `
+  #snip{position:fixed;inset:0;z-index:30;background:#000;color:var(--paper);touch-action:manipulation;overflow:hidden}
+  #snip[hidden]{display:none}
+  #snip section{position:absolute;inset:0}
+  #snip section[hidden],#snip [hidden]{display:none!important}
+  .s-intro{display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px}
+  #snip canvas{position:static;transform:none;left:auto;top:auto}
+  #snip .s-moon{width:112px;height:112px;margin-bottom:10px}
+  .s-title{font:400 46px/1.15 "KA Hand Naskh",serif;margin-bottom:22px;text-shadow:0 0 28px rgba(255,255,255,.18)}
+  .s-ar{font:400 18px/1.5 "KA Hand Naskh",serif;color:var(--paper)}
+  .s-en{font:400 10px/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+  .s-open{margin-top:26px}
+  .s-err{min-height:1.4em;margin-top:10px;font:400 12px/1.4 "Helvetica Neue",Arial,sans-serif;color:#d99b8f;max-width:30ch}
+  .sx{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:44px;height:44px;border-radius:50%;
+      border:1px solid rgba(233,230,223,.22);background:rgba(0,0,0,.4);color:var(--paper);font:300 20px/1 "Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;cursor:pointer}
+  #snip .s-cv,#snip .s-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:block}
+  .s-hint{position:absolute;left:0;right:0;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 104px);text-align:center;transition:opacity .4s;pointer-events:none}
+  #snip.rec .s-hint{opacity:0}
+  .s-rec{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:84px;height:84px;border:0;background:none;padding:0;cursor:pointer}
+  .s-rec svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .s-rec .tr{fill:none;stroke:rgba(233,230,223,.4);stroke-width:2.5}
+  .s-rec .pg{fill:none;stroke:#e9e6df;stroke-width:2.5;stroke-dasharray:238.76;stroke-dashoffset:238.76}
+  .s-rec i{position:absolute;inset:12px;border-radius:50%;background:#e9e6df;transition:inset .25s,border-radius .25s,background .25s}
+  #snip.rec .s-rec i{inset:29px;border-radius:5px;background:#e9e6df}
+  #snip.wait .s-rec{opacity:.35;pointer-events:none}
+  .s-acts{position:absolute;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+      padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .s-row2{display:flex;gap:8px;justify-content:center;width:100%}
+  .s-ttgo{position:absolute;inset:auto 0 0 0;padding:22px max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+      background:linear-gradient(transparent,rgba(0,0,0,.92) 18%);display:grid;justify-items:center;gap:6px;text-align:center}
+  .s-ttgo[hidden]{display:none}
+  .s-ttgo .s-small{font-size:15px;margin-top:10px;max-width:32ch}
+  .s-ttgo .s-en{max-width:42ch}
+  .s-ttgo .pill{margin-top:10px;text-decoration:none}
+  .s-tapsound{position:absolute;left:0;right:0;top:45%;text-align:center;pointer-events:none}
+  `; document.head.appendChild(st);
+}
+function snipUI() {
+  if (SN.el) return SN.el; snipCSS();
+  const d = document.createElement('div'); d.id = 'snip'; d.hidden = true; d.dir = 'rtl';
+  d.innerHTML = `<button class="sx" aria-label="Close">✕</button>
+  <section class="s-intro"><canvas class="s-moon" width="224" height="224"></canvas><div class="s-title"></div>
+    <div class="s-ar">سجّل نفسك عشان تسمعها</div><div class="s-en">Record yourself to listen</div>
+    <button class="pill solid s-open">افتح الكاميرا · Open camera</button><div class="s-err"></div></section>
+  <section class="s-cam" hidden><canvas class="s-cv"></canvas>
+    <div class="s-hint"><div class="s-ar">اضغط وسجّل، والأغنية هتشتغل</div><div class="s-en">Tap to record · the song starts</div></div>
+    <button class="s-rec" aria-label="Record"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pg" cx="42" cy="42" r="38"/></svg><i></i></button></section>
+  <section class="s-done" hidden><video class="s-vid" playsinline loop></video>
+    <div class="s-tapsound" hidden><div class="s-ar">اضغط عشان الصوت</div><div class="s-en">Tap for sound</div></div>
+    <div class="s-acts"><button class="pill solid s-tt">تيك توك · TikTok</button><button class="pill s-share">شارك · Share</button>
+      <div class="s-row2"><button class="pill s-save">احفظ · Save</button><button class="pill s-again">إعادة · Retake</button></div></div>
+    <div class="s-ttgo" hidden><div class="s-ar">اختار تيك توك من القايمة</div><div class="s-en">Pick TikTok in the list</div>
+      <div class="s-ar s-small">مش موجود؟ احفظ الفيديو، وافتح تيك توك وارفعه من الصور. الهاشتاجات اتنسخت، الصقها في الوصف</div>
+      <div class="s-en">Not there? Save the video, then upload it in TikTok from your photos. The hashtags are copied: paste them in the caption</div>
+      <a class="pill solid s-ttopen" href="https://www.tiktok.com/" target="_blank" rel="noopener">افتح تيك توك · Open TikTok</a>
+      <button class="pill s-ttback">رجوع · Back</button></div></section>`;
+  document.body.appendChild(d); SN.el = d;
+  // the page behind turns the moon on every touch: keep this screen's touches to itself
+  ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'wheel', 'touchstart', 'touchmove', 'click'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
+  const q = c => d.querySelector(c);
+  q('.sx').onclick = closeSnip;
+  q('.s-open').onclick = snipCamera;
+  q('.s-rec').onclick = () => SN.mr ? snipStop() : snipRec();
+  q('.s-again').onclick = () => { snipClear(); snipCamera(); };
+  q('.s-share').onclick = snipShare;
+  q('.s-tt').onclick = snipTikTok;
+  q('.s-ttback').onclick = () => { q('.s-ttgo').hidden = true; q('.s-acts').hidden = false; };
+  q('.s-save').onclick = snipSave;
+  q('.s-vid').onclick = () => { const v = q('.s-vid'); v.muted = false; v.play().catch(() => {}); q('.s-tapsound').hidden = true; };
+  return d;
+}
+const snipShow = which => ['intro', 'cam', 'done'].forEach(w => SN.el.querySelector('.s-' + w).hidden = w !== which);
+function openSnip(s) {
+  const d = snipUI(); SN.s = s;
+  d.querySelector('.s-title').textContent = s.title || s.snipTitle || '';
+  d.querySelector('.s-err').textContent = '';
+  const mc = d.querySelector('.s-moon'), g = mc.getContext('2d'); g.clearRect(0, 0, mc.width, mc.height);
+  try { g.drawImage(moonImage(s), 0, 0, mc.width, mc.height); } catch (e) {}
+  snipShow('intro'); d.hidden = false;
+  // the snippet is fetched now, so it is ready by the time they press record
+  try { SN.ac = SN.ac || new (window.AudioContext || window.webkitAudioContext)(); SN.ac.resume(); } catch (e) {}
+  SN.bufP = fetch(`snip/${s.k}.m4a`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => SN.ac.decodeAudioData(b, ok, no)));
+  SN.bufP.catch(() => {});
+  SN.music = !MUSIC.paused; if (SN.music) fadeMusic(0, 500);
+}
+async function snipCamera() {
+  const err = SN.el.querySelector('.s-err'); err.textContent = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { err.textContent = 'الكاميرا مش متاحة هنا · Camera not available in this browser'; return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { err.textContent = 'التسجيل مش مدعوم هنا · Recording isn’t supported in this browser'; return; }
+  try { SN.ac && SN.ac.resume(); } catch (e) {}
+  try {
+    SN.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) { err.textContent = 'اسمح للكاميرا من إعدادات المتصفح · Allow the camera in your browser settings'; return; }
+  const v = SN.vid = document.createElement('video'); v.playsInline = true; v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = SN.stream;
+  try { await v.play(); } catch (e) {}
+  snipGL(); snipShow('cam'); SN.el.classList.remove('rec'); SN.el.classList.add('wait');
+  SN.bufP.then(() => SN.el.classList.remove('wait'), () => { SN.el.classList.remove('wait'); });
+  cancelAnimationFrame(SN.raf); snipFrame();
+}
+// the grey: luminance through a soft S-curve, near-black shadows, the site's paper white on top, a little grain and a vignette
+function snipGL() {
+  if (SN.gl) return;
+  const W = 720, H = 1280;
+  SN.rc = SN.el.querySelector('.s-cv'); SN.rc.width = W; SN.rc.height = H; SN.rg = SN.rc.getContext('2d');
+  const c = SN.gcv = document.createElement('canvas'); c.width = W; c.height = H;
+  const gl = SN.gl = c.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 uv;uniform sampler2D t;uniform vec2 sc,of;uniform float tm;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec2 q=vec2(1.-uv.x,1.-uv.y);vec3 c=texture2D(t,q*sc+of).rgb;
+      float l=dot(c,vec3(.2126,.7152,.0722));l=clamp((l-.035)/.93,0.,1.);l=mix(l,l*l*(3.-2.*l),.5);
+      vec2 d=uv-.5;l*=1.-.62*dot(d*vec2(1.,.8),d*vec2(1.,.8));
+      l+=(h(floor(gl_FragCoord.xy)+fract(tm*7.)*91.)-.5)*.055;
+      gl_FragColor=vec4(mix(vec3(.01),vec3(.913,.902,.875),clamp(l,0.,1.)),1.);}`));
+  gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+  [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+  SN.u = { sc: gl.getUniformLocation(p, 'sc'), of: gl.getUniformLocation(p, 'of'), tm: gl.getUniformLocation(p, 'tm') };
+}
+function snipFrame() {
+  SN.raf = requestAnimationFrame(snipFrame);
+  const v = SN.vid, gl = SN.gl, g = SN.rg, W = SN.rc.width, H = SN.rc.height;
+  if (v && v.readyState >= 2 && v.videoWidth) {
+    const A = W / H, B = v.videoWidth / v.videoHeight;      // crop the camera to fill the 9:16 frame
+    const sc = B > A ? [A / B, 1] : [1, B / A], of = B > A ? [(1 - A / B) / 2, 0] : [0, (1 - B / A) / 2];
+    gl.viewport(0, 0, W, H); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+    gl.uniform2fv(SN.u.sc, sc); gl.uniform2fv(SN.u.of, of); gl.uniform1f(SN.u.tm, performance.now() / 1000);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    g.drawImage(SN.gcv, 0, 0);
+    // the title and the record's name are burned into the video, so every share carries them
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+    g.fillStyle = 'rgba(233,230,223,.95)'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18;
+    g.font = '400 64px "KA Hand Naskh", serif'; g.fillText(SN.s.title || SN.s.snipTitle || '', W / 2, H - 370);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(233,230,223,.6)'; g.font = '400 30px "KA Hand Naskh", serif'; g.fillText('زاد · غيب القمر', W / 2, H - 306);
+  }
+  if (SN.mr && SN.ac) {
+    const k = Math.min(1, Math.max(0, (SN.ac.currentTime - SN.t0) / SN.dur));
+    SN.el.querySelector('.pg').style.strokeDashoffset = 238.76 * (1 - k);
+  }
+}
+async function snipRec() {
+  let buf; try { buf = await SN.bufP; } catch (e) { return; }
+  const ac = SN.ac; try { await ac.resume(); } catch (e) {}
+  const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buf; src.connect(g); g.connect(ac.destination); g.connect(dest);
+  const vt = SN.rc.captureStream(30).getVideoTracks()[0];
+  const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+    .find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr; try { mr = new MediaRecorder(new MediaStream([vt, ...dest.stream.getAudioTracks()]), type ? { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 160000 } : undefined); }
+  catch (e) { SN.el.querySelector('.s-err').textContent = 'التسجيل مش مدعوم هنا · Recording isn’t supported in this browser'; return; }
+  const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => { vt.stop(); const t = (mr.mimeType || type || 'video/mp4').split(';')[0]; snipDone(new Blob(chunks, { type: t })); };
+  mr.start(250); SN.mr = mr; SN.src = src; SN.dur = buf.duration; SN.t0 = ac.currentTime + .12; src.start(SN.t0);
+  src.onended = () => setTimeout(() => { try { mr.state !== 'inactive' && mr.stop(); } catch (e) {} }, 150);
+  SN.el.classList.add('rec');
+}
+function snipStop() { try { SN.src && SN.src.stop(); } catch (e) {} }
+function snipCamOff() {
+  cancelAnimationFrame(SN.raf);
+  if (SN.stream) SN.stream.getTracks().forEach(t => t.stop()); SN.stream = null;
+  if (SN.vid) SN.vid.srcObject = null; SN.vid = null;
+}
+function snipDone(blob) {
+  SN.mr = null; SN.src = null; SN.el.classList.remove('rec'); SN.el.querySelector('.pg').style.strokeDashoffset = 238.76;
+  snipCamOff(); SN.blob = blob; if (SN.url) URL.revokeObjectURL(SN.url); SN.url = URL.createObjectURL(blob);
+  const v = SN.el.querySelector('.s-vid'); v.src = SN.url; v.muted = false; snipShow('done');
+  v.play().then(() => { SN.el.querySelector('.s-tapsound').hidden = true; }).catch(() => { v.muted = true; v.play().catch(() => {}); SN.el.querySelector('.s-tapsound').hidden = false; });
+}
+function snipFile() {
+  const ext = /webm/.test(SN.blob.type) ? 'webm' : 'mp4';
+  return new File([SN.blob], `ghayb-al-qamar-${SN.s.k + 1}.${ext}`, { type: SN.blob.type || 'video/mp4' });
+}
+// TikTok has no web upload: the phone's share sheet hands the video to the TikTok app when it is installed.
+// The hashtags go on the clipboard first, so they can be pasted into the caption.
+const SNIP_TAGS = '#غيب_القمر #زاد #GhaybAlQamar #ZAD';
+async function snipTikTok() {
+  if (!SN.blob) return; const f = snipFile(), q = c => SN.el.querySelector(c);
+  try { navigator.clipboard.writeText(SNIP_TAGS).catch(() => {}); } catch (e) {}   // not awaited: the share sheet needs the same tap
+  q('.s-acts').hidden = true; q('.s-ttgo').hidden = false;
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} }
+}
+async function snipShare() {
+  if (!SN.blob) return; const f = snipFile();
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+  snipSave();
+}
+function snipSave() {
+  if (!SN.blob) return; const f = snipFile();
+  // iPhones save a video from the share sheet ("Save Video"); elsewhere it downloads
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); return; }
+  const a = document.createElement('a'); a.href = SN.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+function snipClear() {
+  SN.el.querySelector('.s-ttgo').hidden = true; SN.el.querySelector('.s-acts').hidden = false;
+  const v = SN.el.querySelector('.s-vid'); v.pause(); v.removeAttribute('src'); v.load();
+  if (SN.url) URL.revokeObjectURL(SN.url); SN.url = null; SN.blob = null;
+}
+function closeSnip() {
+  snipStop(); if (SN.mr) { SN.mr.onstop = null; try { SN.mr.stop(); } catch (e) {} SN.mr = null; }
+  snipCamOff(); snipClear(); SN.el.classList.remove('rec', 'wait'); SN.el.hidden = true;
+  if (SN.music && !document.hidden) { MUSIC.play().catch(() => {}); fadeMusic(1, 1500); }
+}
 </script>
 </body>
 </html>
