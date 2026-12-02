@@ -103,7 +103,28 @@ const show = (id, on) => $(id).classList.toggle('on', on);
 if (Q.has('test')) installTestCamera();
 const DEMO = Q.has('demo');                    // no printed card needed: a virtual card is held steady in front of the camera and the whole sequence plays         // desktop check: feeds a moving picture of the card instead of a camera
 
+/* ---- the music: the main site's interlude, started by the OPEN tap (phones only allow sound after a touch),
+   looping, faded in through Web Audio (iPhones ignore an audio element's volume), paused when the page is hidden ---- */
+const MUSIC = new Audio('../interlude.m4a'); MUSIC.loop = true; MUSIC.preload = 'auto'; MUSIC.setAttribute('playsinline', '');
+let AC = null, MG = null;
+function musicStart() {
+  try {
+    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const src = AC.createMediaElementSource(MUSIC);
+      MG = AC.createGain(); MG.gain.value = 0; src.connect(MG); MG.connect(AC.destination); }
+    if (AC.state !== 'running') AC.resume();
+    MG.gain.cancelScheduledValues(AC.currentTime); MG.gain.setValueAtTime(MG.gain.value, AC.currentTime);
+    MG.gain.linearRampToValueAtTime(.9, AC.currentTime + 3);
+  } catch (e) { MUSIC.volume = .9; }
+  MUSIC.play().catch(() => {});
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) MUSIC.pause();
+  else if (AC) { if (AC.state !== 'running') AC.resume(); MUSIC.play().catch(() => {}); }   // back from Maps: carries on
+});
+addEventListener('pagehide', () => MUSIC.pause());
+
 $('go').onclick = async () => {
+  musicStart();
   $('go').disabled = true; $('err').textContent = '';
   try { await start(); }
   catch (e) { console.error(e); $('go').disabled = false;
