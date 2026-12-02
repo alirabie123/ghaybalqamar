@@ -625,7 +625,8 @@ const half = () => Math.tan(GAME.ang / 2 * Math.PI / 180) / 0.84;
 function setupGame() {
   const H = half(), T = GAME.tile;
   const TRACK_PHASE = { 1: 0, 0: 1, 2: 2, 4: 3, 3: 4, 5: 5, 6: 6, 7: 7 };   // k -> slot: Mahrab, Ya Leil, Ezay Aseeb, Al Nehaya, Interlude, Mesahat, Khesert Nafsy, Fakrah
-  GAME.songs.forEach(s => { s.phase = TRACK_PHASE[s.k]; });
+  // slot = place in the row (track order); phase = how its moon is lit. Ghayb al Qamar keeps the eclipse, Mahrab takes its full moon
+  GAME.songs.forEach(s => { s.slot = TRACK_PHASE[s.k]; s.phase = s.k === 3 ? 0 : s.k === 1 ? 4 : s.slot; });
   SONGS = GAME.songs.map(s => {
     const slot = GAME.order.indexOf(s.k), [lo, la] = GAME.slots[slot].map(d => d * Math.PI / 180);
     const c = B2T(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la));
@@ -1023,7 +1024,7 @@ function placePlate() {
   ART.style.setProperty('--art', art.toFixed(3));   // the room dims while a song is open
   PLACE.tx = cx - PLATE.moon.cx * k; PLACE.ty = cy - PLATE.moon.cy * k; PLACE.k = k; PLACE.art = art;
 }
-function lightDiscs() { if (!PLATE || !SONGS.length) return; SONGS.forEach(s => { const el = DISCS[s.phase]; if (el) el.classList.toggle('lit', SOLVED.has(s.k)); }); }
+function lightDiscs() { if (!PLATE || !SONGS.length) return; SONGS.forEach(s => { const el = DISCS[s.slot]; if (el) el.classList.toggle('lit', SOLVED.has(s.k)); }); }
 /* ---------- screen recording: the room, the moon, the phase row and the title, flattened into one clip ---------- */
 let REC = null, recCtx = null, recCv = null, recChunks = [], recBlob = null, recT0 = 0;
 const PLATE_IMG = $('plate');
@@ -1105,13 +1106,13 @@ const BAR = () => { const W = innerWidth, n = 8, slotW = Math.min(W / n, 150), x
   return { slotW, y: 36, x: ph => x0 - (ph + .5) * slotW, r: Math.max(8, Math.min(16, slotW * .15)) }; };
 function skySlot(k) {        // where a solved title rests: written out just under its moon
   const b = BAR(), s = SONGS[k], fs = Math.max(11, Math.min(26, b.slotW * .2));
-  return { x: b.x(s.phase), y: b.y + b.r + 10 + fs * .7, fs };
+  return { x: b.x(s.slot), y: b.y + b.r + 10 + fs * .7, fs };
 }
 function drawBar(g, now) {                 // the top row: all eight phases; found ones brighten, the rest breathe softly
   const b = BAR(); if (!ICONS.length) return;
   SONGS.forEach(s => {
     const f = FLIGHTS.find(f => f.k === s.k), arrive = !SOLVED.has(s.k) ? 0 : f ? Math.min(1, Math.max(0, ((now - f.t0) / f.dur - .55) / .4)) : 1;
-    const x = b.x(s.phase), y = b.y, img = moonImage(s), r = b.r * 1.35, breathe = .5 + .5 * Math.sin(now * .0021 + s.k * 1.7);
+    const x = b.x(s.slot), y = b.y, img = moonImage(s), r = b.r * 1.35, breathe = .5 + .5 * Math.sin(now * .0021 + s.k * 1.7);
     const a = (.5 + .14 * breathe) * (1 - arrive) + .98 * arrive;
     if (arrive > 0) { const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.4); gr.addColorStop(0, `rgba(230,236,255,${.1 * arrive})`); gr.addColorStop(1, 'rgba(230,236,255,0)'); g.fillStyle = gr; g.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); }
     if (s.phase === 0) { g.strokeStyle = `rgba(235,240,255,${.55 * a})`; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * .79, 0, Math.PI * 2); g.stroke(); }
@@ -1150,7 +1151,7 @@ function drawWord(g, k, alpha, now) {
 }
 function barAt(x, y) {       // which moon in the top row is under the pointer; a found one also answers on its title and play mark
   const b = BAR();
-  return SONGS.find(s => { if (Math.abs(x - b.x(s.phase)) >= Math.max(b.r * 1.8, b.slotW * .4)) return false;
+  return SONGS.find(s => { if (Math.abs(x - b.x(s.slot)) >= Math.max(b.r * 1.8, b.slotW * .4)) return false;
     if (Math.abs(y - b.y) <= b.r * 2.6) return true;
     if (!SOLVED.has(s.k) || y < b.y) return false; const sl = skySlot(s.k); return y < sl.y + sl.fs * 2.2 + 14; }) || null;
 }
@@ -1411,7 +1412,7 @@ function snipFrame() {
       const tw = W * .62, th = tw * SNIP_TYPE.naturalHeight / SNIP_TYPE.naturalWidth; g.drawImage(SNIP_TYPE, (W - tw) / 2, 96, tw, th); }
     g.font = '500 22px "Helvetica Neue", Arial, sans-serif'; g.direction = 'ltr'; g.fillStyle = 'rgba(233,230,223,.75)';
     if ('letterSpacing' in g) g.letterSpacing = '8px';
-    g.fillText(String(SN.s.phase + 1).padStart(2, '0'), W / 2, H - 432);     // the track number
+    g.fillText(String(SN.s.slot + 1).padStart(2, '0'), W / 2, H - 432);     // the track number
     if ('letterSpacing' in g) g.letterSpacing = '0px'; g.direction = 'rtl';
     g.fillStyle = 'rgba(233,230,223,.95)'; g.font = '400 64px "KA Hand Naskh", serif'; g.fillText(SN.s.title || SN.s.snipTitle || '', W / 2, H - 370);
     g.shadowBlur = 0; g.fillStyle = 'rgba(233,230,223,.6)'; g.font = '400 30px "KA Hand Naskh", serif'; g.fillText('زاد', W / 2, H - 306);
