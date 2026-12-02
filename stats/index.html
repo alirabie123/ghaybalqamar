@@ -1,27 +1,58 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ya Leil · Counts</title>
+<title>Ghayb al Qamar · Counts</title>
 <style>
   @font-face{font-family:KA;src:url(../ka-hand-naskh.ttf)}
   html,body{margin:0;background:#0a0b0a;color:#efeae0;font:400 14px/1.5 -apple-system,Helvetica,Arial,sans-serif}
-  main{max-width:520px;margin:auto;padding:48px max(20px,env(safe-area-inset-left)) 40px;display:grid;gap:28px}
-  h1{margin:0;font:400 30px/1.2 KA,serif}h1 span{display:block;font:500 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.32em;opacity:.5;margin-top:10px}
+  main{max-width:520px;margin:auto;padding:48px max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left));display:grid;gap:28px}
+  h1,h2{margin:0;font:400 30px/1.2 KA,serif}h2{font-size:22px;margin-top:28px}
+  h1 span,h2 span{display:block;font:500 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.32em;opacity:.5;margin-top:10px}
   .row{display:grid;grid-template-columns:1fr auto;align-items:baseline;border-top:1px solid rgba(239,234,224,.14);padding-top:16px}
   .row b{font:300 54px/1 "IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}.row small{display:block;opacity:.55;margin-top:4px}
-  .row.hi b{color:#fff}.k{font-size:15px}
+  .row.hi b{color:#fff}.row.sm b{font-size:34px}.k{font-size:15px}
+  .bars{display:grid;gap:8px;border-top:1px solid rgba(239,234,224,.14);padding-top:16px}
+  .bar{display:grid;grid-template-columns:5.5em 1fr 3.5em;gap:10px;align-items:center;font:400 12px/1 ui-monospace,Menlo,monospace}
+  .bar i{display:block;height:10px;background:#efeae0;border-radius:1px;min-width:1px;transition:width .6s}
+  .bar span:last-child{text-align:right}
   p{margin:0;opacity:.5;font-size:12px}
 </style></head><body><main>
-  <h1>يا ليل · كام واحد عرفها<span>YA LEIL · PEOPLE, ONCE EACH PER PHONE</span></h1>
-  <div class="row"><div class="k">Started<small>tapped ابدأ</small></div><b id="started">–</b></div>
-  <div class="row hi"><div class="k">Solved<small>found the name · <span id="rate">–</span> of starters</small></div><b id="solved">–</b></div>
-  <div class="row"><div class="k">Recorded<small>made a clip · <span id="rrate">–</span> of solvers</small></div><b id="recorded">–</b></div>
-  <p>Updates every 30 seconds. Counting began 12 November 2026; earlier visitors aren't included. <span id="at"></span></p>
+  <h1>غيب القمر · العدّاد<span>GHAYB AL QAMAR · THE OBSERVATORY</span></h1>
+  <div class="row"><div class="k">Visits<small>every time the site is opened</small></div><b id="visits">–</b></div>
+  <div class="row hi"><div class="k">People<small>phones that opened it, once each</small></div><b id="people">–</b></div>
+  <div class="row"><div class="k">Started<small>tapped START · <span id="srate">–</span> of people</small></div><b id="started">–</b></div>
+  <div class="row hi"><div class="k">Found all eight<small><span id="arate">–</span> of starters</small></div><b id="found-8">–</b></div>
+  <div class="row sm"><div class="k">Invites claimed<small>winners on the server, out of 10</small></div><b id="claimed">–</b></div>
+  <div class="bars" id="bars"><div class="k">How far people got<small style="display:block;opacity:.55">phones that found at least this many titles</small></div></div>
+  <p>Updates every minute. Counting began 3 December 2026. Solves and claims with names are in the Google Sheet. <span id="at"></span></p>
+
+  <h2>يا ليل · كام واحد عرفها<span>YA LEIL · THE FIRST GAME</span></h2>
+  <div class="row sm"><div class="k">Started<small>tapped ابدأ</small></div><b id="y-started">–</b></div>
+  <div class="row sm"><div class="k">Solved<small>found the name · <span id="rate">–</span> of starters</small></div><b id="y-solved">–</b></div>
+  <div class="row sm"><div class="k">Recorded<small>made a clip · <span id="rrate">–</span> of solvers</small></div><b id="y-recorded">–</b></div>
 </main>
 <script>
-const K=["started","solved","recorded"],v={};
-async function load(){await Promise.all(K.map(async k=>{try{const r=await fetch("https://abacus.jasoncameron.dev/get/ghaybalqamar/yaleil-"+k);const d=await r.json();v[k]=d.value>=0?d.value:0}catch(e){}}));
-  K.forEach(k=>{if(v[k]!=null)document.getElementById(k).textContent=v[k].toLocaleString("en")});
-  const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";document.getElementById("rate").textContent=pct(v.solved,v.started);document.getElementById("rrate").textContent=pct(v.recorded,v.solved);
-  document.getElementById("at").textContent="Last checked "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+"."}
-load();setInterval(load,30000);
+const A = "https://abacus.jasoncameron.dev/get/ghaybalqamar/";
+const API = "https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec";
+const OBS = ["visits", "people", "started", "found-1", "found-2", "found-3", "found-4", "found-5", "found-6", "found-7", "found-8"];
+const YL = ["started", "solved", "recorded"];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const get = async k => { for (let i = 0; i < 3; i++) { try { const r = await fetch(A + k); if (r.status === 429) { await wait(5000); continue; } const d = await r.json(); return d.value >= 0 ? d.value : 0; } catch (e) { return null; } } return null; };
+const $ = id => document.getElementById(id), fmt = n => n == null ? "–" : n.toLocaleString("en"), pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+const bars = $("bars");
+for (let i = 1; i <= 8; i++) bars.insertAdjacentHTML("beforeend", `<div class="bar"><span>${i} title${i > 1 ? "s" : ""}</span><i id="b${i}"></i><span id="n${i}">–</span></div>`);
+async function load() {
+  const o = {}, y = {};
+  const claims = fetch(API).then(r => r.json()).then(d => o.claimed = 10 - d.spotsLeft).catch(() => {});
+  for (const k of OBS) o[k] = await get("obs-" + k);          // one at a time: the counter service allows 30 requests per 10 seconds
+  for (const k of YL) y[k] = await get("yaleil-" + k);
+  await claims;
+  ["visits", "people", "started", "found-8", "claimed"].forEach(k => $(k).textContent = fmt(o[k]));
+  $("srate").textContent = pct(o.started, o.people); $("arate").textContent = pct(o["found-8"], o.started);
+  const top = Math.max(1, o.started || 0, o["found-1"] || 0);
+  for (let i = 1; i <= 8; i++) { const n = o["found-" + i] || 0; $("n" + i).textContent = fmt(o["found-" + i]); $("b" + i).style.width = (n / top * 100) + "%"; }
+  YL.forEach(k => $("y-" + k).textContent = fmt(y[k]));
+  $("rate").textContent = pct(y.solved, y.started); $("rrate").textContent = pct(y.recorded, y.solved);
+  $("at").textContent = "Last checked " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".";
+}
+load(); setInterval(load, 60000);
 </script></body></html>
