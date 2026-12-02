@@ -37,12 +37,16 @@ body{font:400 15px/1.6 "Helvetica Neue",Arial,sans-serif;touch-action:none}
 #scan .frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
 #scan .frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
 #scan .msg{position:absolute;left:0;right:0;bottom:max(44px,env(safe-area-inset-bottom))}
-#invite{padding:0;background:rgba(0,0,0,.28);transition:opacity 1.6s ease}
+/* the observatory floor seen from above (8 black phase moons), at the card's own scale and centred on it; the plate is 1.5 cards wide × 2.5 cards tall and fades into #232627, so any screen shape is covered */
+#invite{padding:0;background:#232627 url(assets/invite-bg.jpg) center/calc(min(100vw,56.25vh)*1.5) auto no-repeat;background-size:calc(min(100vw,56.25dvh)*1.5) auto;transition:opacity 1.6s ease}
 #invite>div{width:100%;height:100%;display:grid;place-items:center}
-/* full screen, fitted to the width and never cropped: taller phones get a little more scene above and below */
-#invite img,#invitePh{display:block;width:100vw;height:100vh;height:100dvh;object-fit:contain;margin:0;transform:scale(1.02);transition:transform 2.4s cubic-bezier(.2,.7,.2,1)}
-#invite.on img,#invite.on #invitePh{transform:none}
-#invitePh{width:min(100vw,56.25vh);height:auto;aspect-ratio:9/16;box-sizing:border-box;margin:auto;display:grid;place-content:center;border:1px dashed rgba(233,230,223,.4);
+/* the 9:16 card, as large as fits the screen and never cropped; hotspots are placed in % of the card */
+#invite .card{position:relative;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;transform:scale(1.02);transition:transform 2.4s cubic-bezier(.2,.7,.2,1)}
+#invite.on .card{transform:none}
+#invite img{display:block;width:100%;height:100%;margin:0}
+/* "Location · Other by RAAD · Tap for Link" block on the card (x 80–440, y 1530–1790 of 1080×1920) */
+#invite .hot{position:absolute;left:7%;top:79.5%;width:34%;height:14%;display:block;-webkit-tap-highlight-color:rgba(233,230,223,.12);border-radius:12px}
+#invitePh{position:absolute;inset:0;box-sizing:border-box;display:grid;place-content:center;border:1px dashed rgba(233,230,223,.4);text-align:center;
   font:400 13px/1.6 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;color:var(--paper)}
 #invitePh small{letter-spacing:.1em;opacity:.6}
 #invitePh[hidden],#inviteImg[hidden]{display:none}
@@ -68,11 +72,12 @@ body{font:400 15px/1.6 "Helvetica Neue",Arial,sans-serif;touch-action:none}
   <div class="msg"><div class="cap">POINT THE CAMERA AT THE CARD</div></div>
 </section>
 
-<!-- the invite: your own design goes in assets/invite.png (1080 × 1920 px PNG, transparent background, 100 px safe margin) -->
-<section class="layer" id="invite"><div>
-  <img id="inviteImg" src="assets/invite.png" alt="" onerror="this.hidden=true;document.getElementById('invitePh').hidden=false">
+<!-- the invite: assets/invite.png (1080 × 1920 px PNG, transparent background) -->
+<section class="layer" id="invite"><div><div class="card">
+  <img id="inviteImg" src="assets/invite.png" alt="You are invited — Ghayb al Qamar album listening party by Zad · Other by RAAD · 07.12.26 · 08:00 pm" onerror="this.hidden=true;document.getElementById('invitePh').hidden=false">
   <div id="invitePh" hidden>YOUR INVITE CARD<br><small>assets/invite.png · 1080 × 1920 px · transparent</small></div>
-</div></section>
+  <a class="hot tap" href="https://maps.app.goo.gl/j7CLgxUwRggu5CKC7?g_st=ic" target="_blank" rel="noopener" aria-label="Location: Other by RAAD — open in Maps"></a>
+</div></div></section>
 
 <script type="module">
 import * as THREE from 'three';
