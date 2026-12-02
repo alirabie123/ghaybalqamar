@@ -388,7 +388,7 @@ const MUSIC = new Audio('interlude.m4a'); MUSIC.loop = true; MUSIC.preload = 'au
 // loudness follows the camera: quiet from the starting distance, fuller as you move in toward the moon.
 // iPhones ignore an audio element's volume, so once the page has been touched the music runs through Web Audio (MG) instead.
 let musicFade = 0, musicLevel = 0, MG = null;
-const MUSIC_FAR = .2, MUSIC_NEAR = .9;
+const MUSIC_FAR = .14, MUSIC_NEAR = .63;          // about 3 dB under the first launch level
 function musicVolume() {
   let k = 0; try { k = obsZ0 ? THREE.MathUtils.clamp((obsZ0 - zoomC) / Math.max(.01, obsZ0 - ZMIN), 0, 1) : 0; } catch (e) {}
   return musicLevel * (MUSIC_FAR + (MUSIC_NEAR - MUSIC_FAR) * Math.pow(k, .7));
@@ -1014,8 +1014,10 @@ function placePlate() {
   const D = camera.position.z - sinkZ, CR = renderer.domElement.getBoundingClientRect(), H = CR.height, vf = camera.fov * Math.PI / 180;
   const R = Math.tan(Math.asin(1 / D)) / Math.tan(vf / 2) * H / 2, c = new THREE.Vector3(0, 0, sinkZ).project(camera);
   const cx = CR.left + (c.x + 1) / 2 * CR.width, cy = CR.top + (1 - c.y) / 2 * H, k = R / PLATE.moon.r * PLATE_FIT;
+  const art = .32 + .68 * THREE.MathUtils.clamp((dim - .1) / .9, 0, 1);
   ART.style.transform = `translate(${cx - PLATE.moon.cx * k}px,${cy - PLATE.moon.cy * k}px) scale(${k})`;
-  ART.style.setProperty('--art', (.32 + .68 * THREE.MathUtils.clamp((dim - .1) / .9, 0, 1)).toFixed(3));   // the room dims while a song is open
+  ART.style.setProperty('--art', art.toFixed(3));   // the room dims while a song is open
+  PLACE.tx = cx - PLATE.moon.cx * k; PLACE.ty = cy - PLATE.moon.cy * k; PLACE.k = k; PLACE.art = art;
 }
 function lightDiscs() { if (!PLATE || !SONGS.length) return; SONGS.forEach(s => { const el = DISCS[s.phase]; if (el) el.classList.toggle('lit', SOLVED.has(s.k)); }); }
 /* ---------- screen recording: the room, the moon, the phase row and the title, flattened into one clip ---------- */
@@ -1113,9 +1115,30 @@ function drawBar(g, now) {                 // the top row: all eight phases; fou
   });
 }
 const orbitAt = () => null;
+// the solved titles sit over the room: ink on its bright wall, light once you zoom in and the room behind them goes dark.
+// A 256px copy of the room is read once; each title looks at how bright the room is right under it.
+const PLACE = { tx: 0, ty: 0, k: 0, art: 1 }, INK = {}, INKT = {};
+let ROOMPX = null;
+{ const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0, 256, 256); ROOMPX = x.getImageData(0, 0, 256, 256).data; } catch (e) {} }; im.src = 'obs/obs/plate-4k.webp'; }
+function roomLight(x0, y0, w, h) {          // 0 = black … 1 = white, as it shows on screen at this spot
+  if (!ROOMPX || !PLACE.k || !$('artbg').classList.contains('ready')) return 0;
+  let sum = 0, n = 0;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+    const px = ((x0 + w * (i + .5) / 5) - PLACE.tx) / PLACE.k / 16, py = ((y0 + h * (j + .5) / 3) - PLACE.ty) / PLACE.k / 16;
+    n++; if (px < 0 || py < 0 || px >= 256 || py >= 256) continue;
+    const o = ((py | 0) * 256 + (px | 0)) * 4; sum += (.2126 * ROOMPX[o] + .7152 * ROOMPX[o + 1] + .0722 * ROOMPX[o + 2]) / 255;
+  }
+  return sum / n * PLACE.art;
+}
 function drawWord(g, k, alpha, now) {
   const sl = skySlot(k), s = SONGS[k]; g.font = `${sl.fs}px "KA Hand Naskh"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = `rgba(236,233,226,${alpha * (.9 + .1 * Math.sin(now * .0012 + k))})`; g.fillText(s.title, sl.x, sl.y);
+  const w = g.measureText(s.title).width, L = roomLight(sl.x - w / 2, sl.y - sl.fs * .6, w, sl.fs * 1.2);
+  const want = INKT[k] = L > .42 ? 1 : L < .32 ? 0 : (INKT[k] ?? (L > .37 ? 1 : 0));   // a little hysteresis so it never flickers at the edge
+  INK[k] = INK[k] == null ? want : INK[k] + (want - INK[k]) * .12;                    // eases between ink and light over about half a second
+  const t = INK[k], c = v => Math.round(v);
+  g.fillStyle = `rgba(${c(236 + (14 - 236) * t)},${c(233 + (14 - 233) * t)},${c(226 + (13 - 226) * t)},${alpha * (.9 + .1 * Math.sin(now * .0012 + k))})`;
+  g.fillText(s.title, sl.x, sl.y);
 }
 function barAt(x, y) {       // which found moon in the top row is under the pointer
   const b = BAR(); if (Math.abs(y - b.y) > b.r * 2.6) return null;
