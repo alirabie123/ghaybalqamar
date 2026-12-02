@@ -448,7 +448,7 @@ function say(key) { const s = $('sub'); s.querySelector('.ar').textContent = SUB
 let SOLVED = new Set();
 // ---- the contest: the first ten to find all eight titles are invited to the listening session.
 // The titles are not in this page: each song carries one-way checks (ph per letter, th for the whole title).
-const CONTEST = { endpoint: 'https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec', key: 'obs-c1', opens: '2026-12-03T00:00:00+02:00' };     // endpoint: the Apps Script /exec URL · key: this round's save slot · opens: ISO start time
+const CONTEST = { endpoint: 'https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec', key: 'obs-c1', opens: '2099-01-01T00:00:00+02:00' };   // ON HOLD until Ali says go: then set opens to that moment     // endpoint: the Apps Script /exec URL · key: this round's save slot · opens: ISO start time
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.get('api')) CONTEST.endpoint = Q.get('api');   // local testing only
 const contestOn = () => !!CONTEST.endpoint && (!CONTEST.opens || Date.now() >= Date.parse(CONTEST.opens));
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.has('opens')) CONTEST.opens = Q.get('opens');   // local testing only
@@ -880,7 +880,7 @@ function solve() {
   }
   sg.title = title; FOUND[sg.k] = title; saveFound();
   SOLVED.add(sg.k); lightDiscs();
-  TALLY.once('found-' + SOLVED.size);           // how many phones reached 1, 2 … 8 titles
+  if (contestOn()) TALLY.once('found-' + SOLVED.size);           // how many phones reached 1, 2 … 8 titles
   report({ k: sg.k, title, at: Date.now(), ms: F.t0 ? Date.now() - F.t0 : 0, taps: F.taps || 0, wrong: F.wrong || 0, n: SOLVED.size });
   if (SOLVED.size === 8 && contestOn() && !CLAIM) setTimeout(() => { if (!CLAIM) openClaim(); }, 6500);
   count(); chord(F.s.k); $('sub').style.opacity = 0;
