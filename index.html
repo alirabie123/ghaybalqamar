@@ -1279,13 +1279,19 @@ function snipCSS() {
   #snip[hidden]{display:none}
   #snip section{position:absolute;inset:0}
   #snip section[hidden],#snip [hidden]{display:none!important}
-  .s-intro{display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px}
+  /* the card: the invitation's floor seen from above fills the screen; this track's moon lights its place in the ring of eight */
+  #snip .s-intro{background:#1e2223 url(ar/assets/invite-bg.jpg) center/cover no-repeat;text-align:center}
+  .s-type{position:absolute;left:50%;top:calc(max(20px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);width:min(64vw,300px);pointer-events:none}   /* in the same near-black as the ring's moons */
+  .s-mid{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;width:60vw;max-width:280px}
+  .s-no{font:500 11px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.42em;padding-left:.42em;color:var(--dim)}
+  .s-by{font:400 17px/1.2 "KA Hand Naskh",serif;color:var(--dim)}
+  .s-foot{position:absolute;left:0;right:0;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 8px);display:grid;justify-items:center;gap:4px;padding:0 24px}
   #snip canvas{position:static;transform:none;left:auto;top:auto}
-  #snip .s-moon{width:112px;height:112px;margin-bottom:10px}
-  .s-title{font:400 46px/1.15 "KA Hand Naskh",serif;margin-bottom:22px;text-shadow:0 0 28px rgba(255,255,255,.18)}
+  #snip .s-moon{position:absolute;transform:translate(-50%,-50%);border-radius:50%;filter:drop-shadow(0 0 14px rgba(230,236,255,.35))}
+  .s-title{font:400 44px/1.15 "KA Hand Naskh",serif;margin:6px 0 2px;text-shadow:0 0 28px rgba(255,255,255,.18)}
   .s-ar{font:400 18px/1.5 "KA Hand Naskh",serif;color:var(--paper)}
   .s-en{font:400 10px/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
-  .s-open{margin-top:26px}
+  .s-open{margin-top:18px}
   .s-err{min-height:1.4em;margin-top:10px;font:400 12px/1.4 "Helvetica Neue",Arial,sans-serif;color:#d99b8f;max-width:30ch}
   .sx{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:44px;height:44px;border-radius:50%;
       border:1px solid rgba(233,230,223,.22);background:rgba(0,0,0,.4);color:var(--paper);font:300 20px/1 "Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;cursor:pointer}
@@ -1315,9 +1321,10 @@ function snipUI() {
   if (SN.el) return SN.el; snipCSS();
   const d = document.createElement('div'); d.id = 'snip'; d.hidden = true; d.dir = 'rtl';
   d.innerHTML = `<button class="sx" aria-label="Close">✕</button>
-  <section class="s-intro"><canvas class="s-moon" width="224" height="224"></canvas><div class="s-title"></div>
-    <div class="s-ar">سجّل نفسك عشان تسمعها</div><div class="s-en">Record yourself to listen</div>
-    <button class="pill solid s-open">افتح الكاميرا · Open camera</button><div class="s-err"></div></section>
+  <section class="s-intro"><img class="s-type" src="snip/type-dark.png" alt="غيب القمر"><canvas class="s-moon" width="224" height="224"></canvas>
+    <div class="s-mid"><div class="s-no"></div><div class="s-title"></div><div class="s-by">زاد</div></div>
+    <div class="s-foot"><div class="s-ar">سجّل نفسك عشان تسمعها</div><div class="s-en">Record yourself to listen</div>
+    <button class="pill solid s-open">افتح الكاميرا · Open camera</button><div class="s-err"></div></div></section>
   <section class="s-cam" hidden><canvas class="s-cv"></canvas>
     <div class="s-hint"><div class="s-ar">اضغط وسجّل، والأغنية هتشتغل</div><div class="s-en">Tap to record · the song starts</div></div>
     <button class="s-rec" aria-label="Record"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pg" cx="42" cy="42" r="38"/></svg><i></i></button></section>
@@ -1345,6 +1352,16 @@ function snipUI() {
   q('.s-vid').onclick = () => { const v = q('.s-vid'); v.muted = false; v.play().catch(() => {}); q('.s-tapsound').hidden = true; };
   return d;
 }
+// the floor image is 1240×2400 and drawn to cover the screen; its ring of eight sits at its centre, radius 397, each disc 48
+function snipPlace() {
+  if (!SN.el || !SN.s) return; const W = innerWidth, H = innerHeight, k = Math.max(W / 1240, H / 2400);
+  const X = x => W / 2 + (x - 620) * k, Y = y => H / 2 + (y - 1200) * k;
+  const a = -SN.s.slot * Math.PI / 4;                                          // slot 0 at the top, then round to the left, as the row reads
+  const mc = SN.el.querySelector('.s-moon'), d = 48 * 2.3 * k;
+  Object.assign(mc.style, { left: X(620 + 397 * Math.sin(a)) + 'px', top: Y(1200 - 397 * Math.cos(a)) + 'px', width: d + 'px', height: d + 'px' });
+  Object.assign(SN.el.querySelector('.s-mid').style, { left: X(620) + 'px', top: Y(1200) + 'px' });
+}
+addEventListener('resize', snipPlace);
 const snipShow = which => ['intro', 'cam', 'done'].forEach(w => SN.el.querySelector('.s-' + w).hidden = w !== which);
 function openSnip(s) {
   const d = snipUI(); SN.s = s;
@@ -1352,7 +1369,8 @@ function openSnip(s) {
   d.querySelector('.s-err').textContent = '';
   const mc = d.querySelector('.s-moon'), g = mc.getContext('2d'); g.clearRect(0, 0, mc.width, mc.height);
   try { g.drawImage(moonImage(s), 0, 0, mc.width, mc.height); } catch (e) {}
-  snipShow('intro'); d.hidden = false;
+  d.querySelector('.s-no').textContent = String(s.slot + 1).padStart(2, '0');
+  snipShow('intro'); d.hidden = false; snipPlace();
   // the snippet is fetched now, so it is ready by the time they press record
   try { SN.ac = SN.ac || new (window.AudioContext || window.webkitAudioContext)(); SN.ac.resume(); } catch (e) {}
   SN.bufP = fetch(`snip/${s.k}.m4a`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => SN.ac.decodeAudioData(b, ok, no)));
