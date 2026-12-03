@@ -63,7 +63,7 @@ const pt = (deg, r, cx = CX, cy = CY) => { const a = (deg - 90) * Math.PI / 180;
 
 /* ---------- the album: k is the song's file key, slot its place (track number − 1), phase the moon it wears ---------- */
 const SLOT = { 1: 0, 0: 1, 2: 2, 4: 3, 3: 4, 5: 5, 6: 6, 7: 7 };
-const TRACKS = Object.keys(SLOT).map(Number).map(k => ({ k, slot: SLOT[k], phase: k === 3 ? 0 : k === 1 ? 4 : SLOT[k], src: `../snip/${k}.m4a` })).sort((a, b) => a.slot - b.slot);
+const TRACKS = Object.keys(SLOT).map(Number).map(k => ({ k, slot: SLOT[k], phase: k === 3 ? 0 : k === 1 ? 4 : SLOT[k], src: `audio/${String(SLOT[k] + 1).padStart(2, "0")}.m4a` })).sort((a, b) => a.slot - b.slot);
 /* the titles stay out of this public file while the contest runs: a device gets them once from a private link (#t=…) and keeps them */
 const TKEY = 'gq-player-titles';
 let T = {}; try { T = JSON.parse(localStorage.getItem(TKEY) || '{}'); } catch (e) {}
