@@ -31,7 +31,7 @@
 <div class="stage"><div class="device" id="dev">
   <svg viewBox="0 0 1080 1920" id="svg">
     <defs>
-      <radialGradient id="dotGlow"><stop offset="0" stop-color="#1d3170" stop-opacity=".95"/><stop offset=".4" stop-color="#14224a" stop-opacity=".55"/><stop offset="1" stop-color="#14224a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="dotGlow"><stop offset="0" stop-color="#161a1d" stop-opacity=".95"/><stop offset=".4" stop-color="#161a1d" stop-opacity=".55"/><stop offset="1" stop-color="#161a1d" stop-opacity="0"/></radialGradient>
       <radialGradient id="moonGlow"><stop offset=".5" stop-color="#e6ecff" stop-opacity=".38"/><stop offset="1" stop-color="#e6ecff" stop-opacity="0"/></radialGradient>
       <clipPath id="discClip"><circle cx="531" cy="960" r="377"/></clipPath>
     </defs>
@@ -39,7 +39,7 @@
     <g clip-path="url(#discClip)"><image id="spin" href="disc-art.jpg" x="0" y="0" width="1080" height="1920" preserveAspectRatio="none"/></g>
     <g id="arcs"></g>
     <g id="moons"></g>
-    <circle id="head" r="6" fill="#1d3170" opacity="0" style="filter:drop-shadow(0 0 7px rgba(20,34,74,.95))"/>
+    <circle id="head" r="6" fill="#161a1d" opacity="0" style="filter:drop-shadow(0 0 7px rgba(22,26,29,.95))"/>
     <g id="centre" class="btn">
       <circle cx="531" cy="960" r="205" fill="transparent"/>
       <text class="no" id="no" x="531" y="872"></text>
@@ -75,7 +75,7 @@ TRACKS.forEach(t => t.title = T[t.k] || '');                                    
 const MG = $('moons');
 TRACKS.forEach(t => {
   const [x, y] = pt(-t.slot * 45, MOONR, DX, DY), g = mk(MG, 'g', { class: 'moon' });
-  t.glow = mk(g, 'circle', { cx: x, cy: y, r: MOOND / 2 + 7, fill: 'none', stroke: '#14224a', 'stroke-width': 2, opacity: 0 });   // the chosen moon: a thin white ring
+  t.glow = mk(g, 'circle', { cx: x, cy: y, r: MOOND / 2 + 7, fill: 'none', stroke: '#161a1d', 'stroke-width': 2, opacity: 0 });   // the chosen moon: a thin white ring
   mk(g, 'circle', { cx: x, cy: y, r: MOOND * .85, fill: 'transparent' });                     // a bigger target than the moon itself
   t.img = mk(g, 'image', { href: `moons/${t.phase}.png`, x: x - MOOND / 2, y: y - MOOND / 2, width: MOOND, height: MOOND, opacity: .62 });
   t.x = x; t.y = y; g.addEventListener('pointerdown', e => { e.stopPropagation(); pick(t, true); });
@@ -96,7 +96,7 @@ ARCS.forEach(A => {
   tp.textContent = A.label; A.lbl = tx; A.tp = tp;
 });
 function paintArcs() { ARCS.forEach(A => { const lit = A.v * DOTS;
-  A.dots.forEach((d, i) => { const k = Math.max(0, Math.min(1, lit - i)); d.dot.setAttribute('fill', k > 0 ? `rgba(29,49,112,${.45 + .55 * k})` : 'rgba(236,235,230,.24)'); d.glow.setAttribute('opacity', (.9 * k).toFixed(2)); });
+  A.dots.forEach((d, i) => { const k = Math.max(0, Math.min(1, lit - i)); d.dot.setAttribute('fill', k > 0 ? `rgba(22,26,29,${.45 + .55 * k})` : 'rgba(236,235,230,.24)'); d.glow.setAttribute('opacity', (.9 * k).toFixed(2)); });
   A.lbl.classList.toggle('on', A.v > .02); }); }
 function show(A) { A.tp.textContent = A.id === 'slow' ? `SLOW ${(1 - .38 * A.v).toFixed(2)}×` : `${A.label} ${Math.round(A.v * 100)}`; clearTimeout(A.t); A.t = setTimeout(() => A.tp.textContent = A.label, 1400); }
 paintArcs();
