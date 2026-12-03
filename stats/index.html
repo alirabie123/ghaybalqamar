@@ -31,7 +31,7 @@
   <div class="row hi"><div class="k">Found all eight<small><span id="arate">–</span> of starters</small></div><b id="found-8">–</b></div>
   <div class="row sm"><div class="k">Invites claimed<small>winners on the server, out of 10</small></div><b id="claimed">–</b></div>
   <div class="bars" id="bars"><div class="k">How far people got<small style="display:block;opacity:.55">phones that found at least this many titles</small></div></div>
-  <p>Updates every minute. Counting began 3 December 2026. Solves and claims with names are in the Google Sheet. <span id="at"></span></p>
+  <p>Updates every minute. Counting from the contest opening, 3 December 2026. Solves and claims with names are in the Google Sheet. <span id="at"></span></p>
 
   <h2>يا ليل · كام واحد عرفها<span>YA LEIL · THE FIRST GAME</span></h2>
   <div class="row sm"><div class="k">Started<small>tapped ابدأ</small></div><b id="y-started">–</b></div>
@@ -53,7 +53,7 @@ for (let i = 1; i <= 8; i++) bars.insertAdjacentHTML("beforeend", `<div class="b
 async function load() {
   const o = {}, y = {};
   const claims = fetch(API).then(r => r.json()).then(d => o.claimed = 10 - d.spotsLeft).catch(() => {});
-  for (const k of OBS) o[k] = await get("obs-" + k);          // one at a time: the counter service allows 30 requests per 10 seconds
+  for (const k of OBS) o[k] = await get("gq1-" + k);          // one at a time: the counter service allows 30 requests per 10 seconds
   for (const k of YL) y[k] = await get("yaleil-" + k);
   await claims;
   ["visits", "people", "started", "found-8", "claimed"].forEach(k => $(k).textContent = fmt(o[k]));
