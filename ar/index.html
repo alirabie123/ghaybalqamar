@@ -91,7 +91,7 @@ const CONFIG = {
   dateAr: '',                                  // e.g. 'الخميس ١٠ ديسمبر — ٩ مساءً' — empty: not shown
   dateEn: '',                                  // e.g. 'Thu 10 Dec 2026 · 21:00'
   rsvpUrl: '',                                 // the digital invite + RSVP — empty: the button is hidden
-  showInvite: false,                           // false: no invite card at the end, only "wait for your invite"
+  showInvite: true,                            // false: no invite card at the end, only "wait for your invite"
 };
 /* ========================================== */
 const Q = new URLSearchParams(location.search);
@@ -245,8 +245,8 @@ async function start() {
       if (s > 4.4 && !evStarted) { evStarted = true; EV.currentTime = 0; EV.play().catch(() => {}); }
       corona.position.y = ball.position.y;
       corona.material.opacity = ss((s - 4.4) / 1.2);
-      if (s > 4.2) show('wait', true);
-      if (s > 13.2 && CONFIG.showInvite) show('invite', true);
+      if (s > 4.2 && s < 9.5) show('wait', true);
+      if (s > 9.5 && CONFIG.showInvite) { show('wait', false); show('invite', true); }   // the eclipse holds ~4 s, then the invitation
     }
     renderer.render(scene, camera);
   });
