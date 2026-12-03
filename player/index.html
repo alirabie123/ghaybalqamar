@@ -68,7 +68,7 @@ const TRACKS = Object.keys(SLOT).map(Number).map(k => ({ k, slot: SLOT[k], phase
 const TKEY = 'gq-player-titles';
 let T = {}; try { T = JSON.parse(localStorage.getItem(TKEY) || '{}'); } catch (e) {}
 try { const m = location.hash.match(/^#t=(.+)$/); if (m) { const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
-  T = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); localStorage.setItem(TKEY, JSON.stringify(T)); }   // the address keeps the link, so a Home Screen icon added from it has the titles too } catch (e) {}
+  T = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); localStorage.setItem(TKEY, JSON.stringify(T)); } } catch (e) {}   // the address keeps the link, so a Home Screen icon added from it has the titles too
 TRACKS.forEach(t => t.title = T[t.k] || '');                                     // only a device opened with the link shows titles
 
 /* ---------- the eight moons, inside the disc, track one at the top and on round anticlockwise ---------- */
