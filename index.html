@@ -106,6 +106,7 @@
   #claim .ecl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
   #claim .ecl .disc{position:absolute;inset:0;display:grid;place-items:center;font:400 calc(var(--S) * .17)/1 "KA Hand Naskh",serif;color:var(--paper);
     opacity:0;animation:discIn 1.6s ease 1.6s forwards}
+  #claim .ecl.sm .disc{font-size:calc(var(--S) * .09);letter-spacing:.08em}
   #claim .ecl .disc small{font:400 10px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.42em;padding-left:.42em;color:var(--paper)}
   #claim .body{position:relative;display:grid;gap:14px;opacity:0;animation:discIn 1.2s ease .9s forwards}
   @keyframes discIn{to{opacity:1}}
@@ -120,7 +121,8 @@
   #claim .big{font:400 clamp(38px,9vmin,64px)/1 "KA Hand Naskh",serif;color:var(--paper);margin:6px 0}
   #claim .err{min-height:14px;font:400 11px/1.4 "Helvetica Neue",Arial,sans-serif;color:#d99b8f}
   #claim .code{font:500 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.4em;color:var(--paper)}
-  #count.claimable{pointer-events:auto;cursor:pointer}
+  #count.claimable{display:block;pointer-events:auto;cursor:pointer}
+  #claim .shareimg{justify-self:center;width:min(48vw,190px);aspect-ratio:9/16;border-radius:10px;border:1px solid rgba(233,230,223,.16);margin-top:8px;object-fit:cover}
   #count{display:none;position:fixed;top:max(26px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));font:400 10px/1 "Helvetica Neue",Arial,sans-serif;
          letter-spacing:.32em;color:var(--dim);pointer-events:none;opacity:0;transition:opacity 1s}
 </style>
@@ -453,7 +455,7 @@ function say(key) { const s = $('sub'); s.querySelector('.ar').textContent = SUB
 let SOLVED = new Set();
 // ---- the contest: the first ten to find all eight titles are invited to the listening session.
 // The titles are not in this page: each song carries one-way checks (ph per letter, th for the whole title).
-const CONTEST = { endpoint: 'https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec', key: 'obs-c1', opens: '2099-01-01T00:00:00+02:00' };   // ON HOLD until Ali says go: then set opens to that moment     // endpoint: the Apps Script /exec URL · key: this round's save slot · opens: ISO start time
+const CONTEST = { endpoint: 'https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec', key: 'obs-c1', opens: '2026-12-03T14:30:00+02:00' };   // opened 3 Dec 2026     // endpoint: the Apps Script /exec URL · key: this round's save slot · opens: ISO start time
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.get('api')) CONTEST.endpoint = Q.get('api');   // local testing only
 const contestOn = () => !!CONTEST.endpoint && (!CONTEST.opens || Date.now() >= Date.parse(CONTEST.opens));
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.has('opens')) CONTEST.opens = Q.get('opens');   // local testing only
@@ -577,9 +579,22 @@ function ready() { lightDiscs();
 }
 
 // ---- the claim: all eight found -> name, WhatsApp, Instagram -> the server says where they finished
-const ECLIPSE = disc => `<div class="ecl"><video src="eclipse.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video><div class="disc">${disc}</div></div>`;
+const ECLIPSE = (disc, cls = '') => `<div class="ecl ${cls}"><video src="eclipse.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video><div class="disc">${disc}</div></div>`;
+// the story card: the same picture for every winner (no name, no rank); the tag is asked for on screen, never printed on it
+const SHARE_CARD = 'share-card.jpg', ZAD_IG = '@zadrage_';
+let shareFile = null;
+function prepShare() { if (shareFile) return; fetch(SHARE_CARD).then(r => r.blob()).then(b => { shareFile = new File([b], 'ghayb-al-qamar-invited.jpg', { type: 'image/jpeg' }); }).catch(() => {}); }
+async function shareCard() {
+  const msg = $('shareMsg');
+  try { navigator.clipboard && navigator.clipboard.writeText(ZAD_IG).catch(() => {}); } catch (e) {}
+  if (shareFile && navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+    try { await navigator.share({ files: [shareFile] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  // no file sharing here (most desktops): show the card full size so it can be saved
+  window.open(SHARE_CARD, '_blank'); if (msg) msg.textContent = 'احفظ الصورة ونزّلها ستوري · Save the image, then post it';
+}
 const CL = {
-  form: () => ECLIPSE(`${toAr(8)} / ${toAr(8)}`) + `<div class="body"><div class="ar">لقيت الأغاني التمانية</div><div class="en">You found all eight</div>
+  form: () => ECLIPSE(`${toAr(8)} / ${toAr(8)}`, 'sm') + `<div class="body"><div class="ar">لقيت الأغاني التمانية</div><div class="en">You found all eight</div>
     <div class="ar s">أول ١٠ يوصلوا مدعوين لجلسة الاستماع<br>سيب بياناتك عشان نكلمك</div><div class="en">The first ten are invited to the listening session</div>
     <form id="claimForm" autocomplete="on">
       <input name="name" placeholder="الاسم · Name" maxlength="60" required autocomplete="name">
@@ -591,7 +606,11 @@ const CL = {
   result: c => c.status === 'winner'
     ? ECLIPSE(toAr(c.rank)) + `<div class="body"><div class="ar">إنت مدعو</div><div class="en">You're #${c.rank} of 10 · you're invited</div>
        <div class="ar s">هنكلمك على واتساب بالتفاصيل</div><div class="en">We'll message you on WhatsApp with the details</div>
-       ${c.code ? `<div class="code">${c.code}</div>` : ''}<div class="row"><button class="pill" type="button" id="claimClose">Back to the moon</button></div></div>`
+       ${c.code ? `<div class="code">${c.code}</div>` : ''}
+       <img class="shareimg" src="${SHARE_CARD}" alt="You are invited · Ghayb Al Qamar">
+       <div class="ar s" dir="rtl">نزّل الكارت على الستوري واعمل تاج لـ <bdi dir="ltr">${ZAD_IG}</bdi></div><div class="en">Share this card to your story and tag <span style="text-transform:none;letter-spacing:.12em">${ZAD_IG}</span></div>
+       <div class="row"><button class="pill solid" type="button" id="claimShare">Share to story</button><button class="pill" type="button" id="claimClose">Back to the moon</button></div>
+       <div class="err" id="shareMsg"></div></div>`
     : c.status === 'waitlist'
     ? ECLIPSE(toAr(c.rank)) + `<div class="body"><div class="ar">الأماكن العشرة اتملت</div><div class="en">All ten spots are taken · you're #${c.rank} on the waitlist</div>
        <div class="ar s">لو حد اعتذر هنكلمك</div><div class="en">If a spot opens, we'll message you</div><div class="row"><button class="pill" type="button" id="claimClose">Back to the moon</button></div></div>`
@@ -602,7 +621,8 @@ const CL = {
 function claimLoop() { const v = $('claimCard').querySelector('video'); if (!v) return; v.addEventListener('ended', () => { v.currentTime = 4.25; v.play().catch(() => {}); }); v.play().catch(() => {}); }
 function openClaim() {
   const box = $('claim'), card = $('claimCard'); box.hidden = false; setTimeout(claimLoop);
-  if (CLAIM) { card.innerHTML = CL.result(CLAIM); $('claimClose').onclick = () => box.hidden = true; return; }
+  if (CLAIM) { card.innerHTML = CL.result(CLAIM); $('claimClose').onclick = () => box.hidden = true;
+    if ($('claimShare')) { prepShare(); $('claimShare').onclick = shareCard; } return; }
   card.innerHTML = CL.form(); $('claimLater').onclick = () => box.hidden = true;
   $('claimForm').onsubmit = async ev => {
     ev.preventDefault(); const f = ev.target, err = $('claimErr'), btn = f.querySelector('[type=submit]');
