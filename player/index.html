@@ -69,14 +69,13 @@ const TKEY = 'gq-player-titles';
 let T = {}; try { T = JSON.parse(localStorage.getItem(TKEY) || '{}'); } catch (e) {}
 try { const m = location.hash.match(/^#t=(.+)$/); if (m) { const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
   T = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); localStorage.setItem(TKEY, JSON.stringify(T)); history.replaceState(null, '', location.pathname); } } catch (e) {}
-let FOUND = {}; try { FOUND = JSON.parse(localStorage.getItem('obs-c1') || '{}'); } catch (e) {}
-TRACKS.forEach(t => t.title = T[t.k] || FOUND[t.k] || (t.k === 0 ? 'يا ليل' : ''));
+TRACKS.forEach(t => t.title = T[t.k] || '');                                     // only a device opened with the link shows titles
 
 /* ---------- the eight moons, inside the disc, track one at the top and on round anticlockwise ---------- */
 const MG = $('moons');
 TRACKS.forEach(t => {
   const [x, y] = pt(-t.slot * 45, MOONR, DX, DY), g = mk(MG, 'g', { class: 'moon' });
-  t.glow = mk(g, 'circle', { cx: x, cy: y, r: MOOND * .95, fill: 'url(#moonGlow)', opacity: 0 });
+  t.glow = mk(g, 'circle', { cx: x, cy: y, r: MOOND / 2 + 7, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, opacity: 0 });   // the chosen moon: a thin white ring
   mk(g, 'circle', { cx: x, cy: y, r: MOOND * .85, fill: 'transparent' });                     // a bigger target than the moon itself
   t.img = mk(g, 'image', { href: `moons/${t.phase}.png`, x: x - MOOND / 2, y: y - MOOND / 2, width: MOOND, height: MOOND, opacity: .62 });
   t.x = x; t.y = y; g.addEventListener('pointerdown', e => { e.stopPropagation(); pick(t, true); });
