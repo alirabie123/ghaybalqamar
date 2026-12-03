@@ -449,8 +449,11 @@ const SUB = {
   find:  ['دوس علي الحروف بالترتيب عشان تكتب اسم الأغنية', "Tap the letters in order to spell the song's title"],
   going: ['كمّل · دوس علي آخر حرف عشان ترجع خطوة', 'Keep going · tap the last letter to step back'],
   wrong: ['مش بالترتيب ده · جرّب تاني', 'Not in that order · try again'],
-  solved:['دوس في أي مكان عشان ترجع للقمر', 'Tap anywhere to return to the moon'],
+  solved:['دوس في أي مكان عشان ترجع للقمر · وتسمع الأغنية من قمرها اللي فوق', 'Tap anywhere to return · then tap its moon at the top to listen'],
+  listen:['دوس علي قمر الأغنية اللي فوق عشان تسمعها', 'Tap the song’s moon at the top to listen'],
 };
+let listenT = 0;            // after a title is found, the hint to listen stays a while before the moon's own hint returns
+function sayListen() { say('listen'); clearTimeout(listenT); listenT = setTimeout(() => { if (state === 'free' && $('sub').querySelector('.en').textContent === SUB.listen[1]) say('intro'); }, 9000); }
 function say(key) { const s = $('sub'); s.querySelector('.ar').textContent = SUB[key][0]; s.querySelector('.en').textContent = SUB[key][1]; s.style.opacity = 1; }
 let SOLVED = new Set();
 // ---- the contest: the first ten to find all eight titles are invited to the listening session.
@@ -931,7 +934,7 @@ function launch() {
   state = 'closing'; el.classList.remove('focus', 'point');
   tween(380, e => { F.gone = e; });
   tween(1700, e => { const k = io(e); sinkZ = -2.6 * (1 - k); dim = .1 + .9 * k; },
-    () => { scene.remove(F.g); F.g.traverse(o => { if (o.material) o.material.dispose(); }); F = null; state = 'free'; idle = performance.now(); say('intro'); }, 250);
+    () => { scene.remove(F.g); F.g.traverse(o => { if (o.material) o.material.dispose(); }); F = null; state = 'free'; idle = performance.now(); sayListen(); }, 250);
 }
 function openSong(s) {
   state = 'opening'; spin.set(0, 0, 0); el.classList.remove('point'); $('sub').style.opacity = 0; setZoom(1);
@@ -961,7 +964,7 @@ function closeSong() {
   const wasSolved = F.fade > 0;
   if (wasSolved) tween(600, e => { F.gone = e; });
   tween(1300, e => { const k = io(e); if (!wasSolved) lift = 1 - k; sinkZ = -2.6 * (1 - k); dim = .1 + .9 * k; if (!wasSolved && k > .85) F.gone = (k - .85) / .15; },
-    () => { scene.remove(F.g); F.g.traverse(o => { if (o.material) o.material.dispose(); }); F = null; state = 'free'; idle = performance.now(); say('intro'); });
+    () => { scene.remove(F.g); F.g.traverse(o => { if (o.material) o.material.dispose(); }); F = null; state = 'free'; idle = performance.now(); wasSolved ? sayListen() : say('intro'); });
 }
 
 // ---- deep space: a real patch of sky well above the Milky Way (Bright Star Catalogue + Gaia), true magnitudes and colours
