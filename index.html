@@ -303,7 +303,7 @@ function aimSun(phase) {     // phase 0..7: 0 new (sun behind the moon), 2 first
   sunDir.set(Math.sin(th), phase === 0 ? .02 : .08, -Math.cos(th)).normalize();
 }
 const sunDir = new THREE.Vector3(0, 0, -1);
-let curPhase = -1, WARP = 0;
+let curPhase = -1, curEcl = false, WARP = 0;
 // ---- eclipse: for the new moon (غيب القمر) the light sits right behind the sphere, so a corona rims the black disc
 function coronaTexture(streamersOnly = false) {
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
@@ -334,7 +334,7 @@ const shimmer = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasi
     g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() }));
 shimmer.renderOrder = -1; shimmer.visible = false; scene.add(shimmer);
 function updateCorona(now) {
-  const k = curPhase === 0 ? sunK : 0; corona.visible = corona2.visible = k > .001; if (!corona.visible) { shimmer.visible = false; return; }
+  const k = curEcl ? sunK : 0; corona.visible = corona2.visible = k > .001; if (!corona.visible) { shimmer.visible = false; return; }
   // sized so the bright ring sits exactly on the sphere's silhouette as the camera sees it
   const zc = sinkZ - .02, dist = camera.position.z - sinkZ, rSil = 1 / Math.sqrt(1 - 1 / (dist * dist)) * (camera.position.z - zc) / dist;
   const w = rSil * 2 * 3.2;
@@ -655,8 +655,8 @@ const half = () => Math.tan(GAME.ang / 2 * Math.PI / 180) / 0.84;
 function setupGame() {
   const H = half(), T = GAME.tile;
   const TRACK_PHASE = { 1: 0, 0: 1, 2: 2, 4: 3, 3: 4, 5: 5, 6: 6, 7: 7 };   // k -> slot: Mahrab, Ya Leil, Ezay Aseeb, Al Nehaya, Interlude, Mesahat, Khesert Nafsy, Fakrah
-  // slot = place in the row (track order); phase = how its moon is lit. Ghayb al Qamar keeps the eclipse, Mahrab takes its full moon
-  GAME.songs.forEach(s => { s.slot = TRACK_PHASE[s.k]; s.phase = s.k === 3 ? 0 : s.k === 1 ? 4 : s.slot; });
+  // slot = place in the row (track order); phase = how its moon is lit. Ghayb al Qamar keeps the eclipse; Mahrab is a plain new moon (dark, no corona)
+  GAME.songs.forEach(s => { s.slot = TRACK_PHASE[s.k]; s.phase = s.k === 3 || s.k === 1 ? 0 : s.slot; });
   SONGS = GAME.songs.map(s => {
     const slot = GAME.order.indexOf(s.k), [lo, la] = GAME.slots[slot].map(d => d * Math.PI / 180);
     const c = B2T(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la));
@@ -945,7 +945,7 @@ function openSong(s) {
   const eR = new THREE.Vector3().crossVectors(nUp, c).normalize();
   m4.set(eR.x, eR.y, eR.z, 0, nUp.x, nUp.y, nUp.z, 0, c.x, c.y, c.z, 0, 0, 0, 0, 1);
   const q0 = ball.quaternion.clone(), q1 = new THREE.Quaternion().setFromRotationMatrix(m4);
-  F = buildFocus(s); F.out = 0; F.toRow = 0; F.fade = 0; F.pulse = 0; F.gone = 0; lift = 0; aimSun(s.phase); curPhase = s.phase;
+  F = buildFocus(s); F.out = 0; F.toRow = 0; F.fade = 0; F.pulse = 0; F.gone = 0; lift = 0; aimSun(s.phase); curPhase = s.phase; curEcl = s.k === 3;
   tone(phrase(s.k, 0) - 5, { vol: .05, dur: 5, att: .5 }); tone(phrase(s.k, 0) - 2, { at: .25, vol: .035, dur: 5, att: .6 });
   tween(1200, e => ball.quaternion.slerpQuaternions(q0, q1, io(e)));
   // then the moon sinks back into the dark and the constellation lifts off it
@@ -1145,8 +1145,12 @@ function drawBar(g, now) {                 // the top row: all eight phases; fou
     const x = b.x(s.slot), y = b.y, img = moonImage(s), r = b.r * 1.35, breathe = .5 + .5 * Math.sin(now * .0021 + s.k * 1.7);
     const a = (.5 + .14 * breathe) * (1 - arrive) + .98 * arrive;
     if (arrive > 0) { const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.4); gr.addColorStop(0, `rgba(230,236,255,${.1 * arrive})`); gr.addColorStop(1, 'rgba(230,236,255,0)'); g.fillStyle = gr; g.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); }
-    if (s.phase === 0) { g.strokeStyle = `rgba(235,240,255,${.55 * a})`; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * .79, 0, Math.PI * 2); g.stroke(); }
     g.globalAlpha = a; g.drawImage(img, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+    if (s.k === 3) {           // Ghayb al Qamar: the full moon's place, eclipsed: a dark disc with a glowing white edge
+      g.save(); g.strokeStyle = `rgba(255,255,255,${Math.min(1, .75 * a + .2)})`; g.shadowColor = '#fff';
+      g.lineWidth = 1.3; g.shadowBlur = r * .55; g.beginPath(); g.arc(x, y, r * .78, 0, Math.PI * 2); g.stroke();
+      g.shadowBlur = r * .2; g.stroke(); g.restore();
+    }
   });
 }
 const orbitAt = () => null;
