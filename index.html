@@ -584,7 +584,7 @@ function ready() { lightDiscs();
 // ---- the claim: all eight found -> name, WhatsApp, Instagram -> the server says where they finished
 const ECLIPSE = (disc, cls = '') => `<div class="ecl ${cls}"><video src="eclipse.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video><div class="disc">${disc}</div></div>`;
 // the story card: the same picture for every winner (no name, no rank); the tag is asked for on screen, never printed on it
-const SHARE_CARD = 'share-card.jpg', ZAD_IG = '@zadrage_';
+const SHARE_CARD = 'share-card.jpg?v=2', ZAD_IG = '@zadrage_';
 let shareFile = null;
 function prepShare() { if (shareFile) return; fetch(SHARE_CARD).then(r => r.blob()).then(b => { shareFile = new File([b], 'ghayb-al-qamar-invited.jpg', { type: 'image/jpeg' }); }).catch(() => {}); }
 async function shareCard() {
