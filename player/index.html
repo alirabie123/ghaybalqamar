@@ -19,7 +19,7 @@
   .lbl{font:500 15px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:7px;fill:var(--dim);transition:fill .3s}
   .lbl.on{fill:rgba(236,235,230,.9)}
   .no{font:500 22px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:10px;fill:var(--dim);text-anchor:middle}
-  .title{font:400 84px "KA Hand Naskh",serif;fill:var(--ink);text-anchor:middle}
+  .title{font:400 84px "KA Hand Naskh",serif;fill:var(--dim);text-anchor:middle}
   .by{font:400 32px "KA Hand Naskh",serif;fill:var(--dim);text-anchor:middle}
   .time{font:400 19px ui-monospace,Menlo,monospace;letter-spacing:3px;fill:var(--dim);text-anchor:middle}
   .moon{cursor:pointer}
@@ -31,7 +31,7 @@
 <div class="stage"><div class="device" id="dev">
   <svg viewBox="0 0 1080 1920" id="svg">
     <defs>
-      <radialGradient id="dotGlow"><stop offset="0" stop-color="#161a1d" stop-opacity=".95"/><stop offset=".4" stop-color="#161a1d" stop-opacity=".55"/><stop offset="1" stop-color="#161a1d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="dotGlow"><stop offset="0" stop-color="#e4e5e2" stop-opacity=".9"/><stop offset=".35" stop-color="#d6d8d4" stop-opacity=".45"/><stop offset="1" stop-color="#d6d8d4" stop-opacity="0"/></radialGradient>
       <radialGradient id="moonGlow"><stop offset=".5" stop-color="#e6ecff" stop-opacity=".38"/><stop offset="1" stop-color="#e6ecff" stop-opacity="0"/></radialGradient>
       <clipPath id="discClip"><circle cx="531" cy="960" r="377"/></clipPath>
     </defs>
@@ -39,10 +39,10 @@
     <g clip-path="url(#discClip)"><image id="spin" href="disc-art.jpg" x="0" y="0" width="1080" height="1920" preserveAspectRatio="none"/></g>
     <g id="arcs"></g>
     <g id="moons"></g>
-    <circle id="head" r="6" fill="#161a1d" opacity="0" style="filter:drop-shadow(0 0 7px rgba(22,26,29,.95))"/>
+    <circle id="head" r="6" fill="#e4e5e2" opacity="0" style="filter:drop-shadow(0 0 6px rgba(214,216,212,.9))"/>
     <g id="centre" class="btn">
       <circle cx="531" cy="960" r="205" fill="transparent"/>
-      <text class="no" id="no" x="531" y="872"></text>
+      <text class="no" id="no" x="536" y="872"></text>
       <text class="title" id="title" x="531" y="985"></text>
       <text class="by" x="531" y="1040">زاد</text>
       <text class="time" id="time" x="531" y="1092"></text>
@@ -75,7 +75,7 @@ TRACKS.forEach(t => t.title = T[t.k] || '');                                    
 const MG = $('moons');
 TRACKS.forEach(t => {
   const [x, y] = pt(-t.slot * 45, MOONR, DX, DY), g = mk(MG, 'g', { class: 'moon' });
-  t.glow = mk(g, 'circle', { cx: x, cy: y, r: MOOND / 2 + 7, fill: 'none', stroke: '#161a1d', 'stroke-width': 2, opacity: 0 });   // the chosen moon: a thin white ring
+  t.glow = mk(g, 'circle', { cx: x, cy: y, r: MOOND / 2 + 7, fill: 'none', stroke: 'rgba(236,235,230,.45)', 'stroke-width': 1.5, opacity: 0 });   // the chosen moon: a thin white ring
   mk(g, 'circle', { cx: x, cy: y, r: MOOND * .85, fill: 'transparent' });                     // a bigger target than the moon itself
   t.img = mk(g, 'image', { href: `moons/${t.phase}.png`, x: x - MOOND / 2, y: y - MOOND / 2, width: MOOND, height: MOOND, opacity: .62 });
   t.x = x; t.y = y; g.addEventListener('pointerdown', e => { e.stopPropagation(); pick(t, true); });
@@ -89,14 +89,14 @@ ARCS.forEach(A => {
   const g = mk(G, 'g', {}), a0 = A.mid - SPAN / 2, a1 = A.mid + SPAN / 2;
   mk(g, 'path', { d: arcD(a0, a1, BAND), stroke: 'rgba(236,235,230,.12)', 'stroke-width': 2, fill: 'none' });
   A.dots = [...Array(DOTS)].map((_, i) => { const [x, y] = pt(a0 + SPAN * i / (DOTS - 1), BAND);
-    return { glow: mk(g, 'circle', { cx: x, cy: y, r: 26, fill: 'url(#dotGlow)', opacity: 0 }), dot: mk(g, 'circle', { cx: x, cy: y, r: 5, fill: 'rgba(236,235,230,.24)' }) }; });
+    return { glow: mk(g, 'circle', { cx: x, cy: y, r: 26, fill: 'url(#dotGlow)', opacity: 0 }), dot: mk(g, 'circle', { cx: x, cy: y, r: 4.5, fill: 'rgba(236,235,230,.24)' }) }; });
   const flip = A.mid === 180;                                                                  // the bottom name runs the other way so it reads upright
   mk(g, 'path', { id: 'lp-' + A.id, d: arcD(a0 - 20, a1 + 20, flip ? LBL + 12 : LBL, flip), fill: 'none' });
   const tx = mk(g, 'text', { class: 'lbl', 'dominant-baseline': 'middle' }), tp = mk(tx, 'textPath', { href: '#lp-' + A.id, startOffset: '50%', 'text-anchor': 'middle' });
   tp.textContent = A.label; A.lbl = tx; A.tp = tp;
 });
 function paintArcs() { ARCS.forEach(A => { const lit = A.v * DOTS;
-  A.dots.forEach((d, i) => { const k = Math.max(0, Math.min(1, lit - i)); d.dot.setAttribute('fill', k > 0 ? `rgba(22,26,29,${.45 + .55 * k})` : 'rgba(236,235,230,.24)'); d.glow.setAttribute('opacity', (.9 * k).toFixed(2)); });
+  A.dots.forEach((d, i) => { const k = Math.max(0, Math.min(1, lit - i)); d.dot.setAttribute('fill', k > 0 ? `rgba(228,229,226,${.35 + .65 * k})` : 'rgba(236,235,230,.24)'); d.glow.setAttribute('opacity', (.9 * k).toFixed(2)); });
   A.lbl.classList.toggle('on', A.v > .02); }); }
 function show(A) { A.tp.textContent = A.id === 'slow' ? `SLOW ${(1 - .38 * A.v).toFixed(2)}×` : `${A.label} ${Math.round(A.v * 100)}`; clearTimeout(A.t); A.t = setTimeout(() => A.tp.textContent = A.label, 1400); }
 paintArcs();
@@ -159,12 +159,17 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 function pick(t, go) {
   if (cur === t) { if (go) toggle(); return; }
   cur = t; TRACKS.forEach(x => { x.img.setAttribute('opacity', x === t ? 1 : .62); x.glow.setAttribute('opacity', x === t ? 1 : 0); });
-  $('no').textContent = String(t.slot + 1).padStart(2, '0'); $('title').textContent = t.title; $('time').textContent = '';
+  $('no').textContent = String(t.slot + 1).padStart(2, '0'); $('title').textContent = t.title; $('time').textContent = ''; centreInk();
   AU.src = t.src; AU.load(); apply();
   if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || String(t.slot + 1).padStart(2, '0'), artist: 'زاد', album: 'غيب القمر',
     artwork: [{ src: new URL(`moons/${t.phase}.png`, location.href).href, sizes: '288x288', type: 'image/png' }] }); } catch (e) {}
   if (go) start();
 }
+/* centre the title on its visible ink: the hand-drawn font sits its letters off-centre in their spacing */
+const inkC = document.createElement('canvas').getContext('2d');
+function centreInk() { const el = $('title'); inkC.font = '400 84px "KA Hand Naskh"'; inkC.textAlign = 'center'; inkC.direction = 'rtl';
+  const m = inkC.measureText(el.textContent || ' '); el.setAttribute('x', 531 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2); }
+document.fonts && document.fonts.ready.then(centreInk);
 let lock = null;                                                             // keep the iPad's screen awake while music plays
 async function awake(on) { try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } if (!on && lock) { lock.release(); lock = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && playing) awake(true); });
