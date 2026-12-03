@@ -1,68 +1,109 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ghayb al Qamar · Counts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap">
 <style>
   @font-face{font-family:KA;src:url(../ka-hand-naskh.ttf)}
   html,body{margin:0;background:#000;color:#efeae0;font:400 14px/1.5 -apple-system,Helvetica,Arial,sans-serif}
-  main{max-width:520px;margin:auto;padding:48px max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left));display:grid;gap:28px}
-  h1,h2{margin:0;font:400 30px/1.2 KA,serif}h2{font-size:22px;margin-top:28px}
+  main{max-width:520px;margin:auto;padding:48px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));display:grid;gap:10px}
+  main > *:not(.ecl),aside > *:not(.ecl){position:relative;z-index:1}
+  h1,h2{margin:0 0 14px;font:400 30px/1.2 KA,serif}h2{font-size:22px;margin-top:34px}
   h1 span,h2 span{display:block;font:500 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.32em;opacity:.5;margin-top:10px}
-  .row{display:grid;grid-template-columns:1fr auto;align-items:baseline;border-top:1px solid rgba(239,234,224,.14);padding-top:16px}
-  .row b{font:300 54px/1 "IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}.row small{display:block;opacity:.55;margin-top:4px}
-  .row.hi b{color:#fff}.row.sm b{font-size:34px}.k{font-size:15px}
-  .bars{display:grid;gap:8px;border-top:1px solid rgba(239,234,224,.14);padding-top:16px}
-  .bar{display:grid;grid-template-columns:5.5em 1fr 3.5em;gap:10px;align-items:center;font:400 12px/1 ui-monospace,Menlo,monospace}
-  .bar i{display:block;height:10px;background:#efeae0;border-radius:1px;min-width:1px;transition:width .6s}
-  .bar span:last-child{text-align:right}
-  p{margin:0;opacity:.5;font-size:12px}
   /* the opening's eclipse crowns the page; the black disc holds the invites claimed */
   .ecl{--S:min(86vw,440px);position:relative;width:var(--S);height:var(--S);justify-self:center;margin:calc(var(--S) * -.14) 0 calc(var(--S) * -.12)}
-  main > *:not(.ecl){position:relative;z-index:1}
   .ecl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
   .ecl .disc{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:calc(var(--S) * .025);text-align:center}
   .ecl .disc b{font:400 calc(var(--S) * .12)/1 KA,serif;color:#efeae0}
   .ecl .disc small{font:500 9px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.32em;padding-left:.32em;opacity:.55}
+  /* metric cards */
+  .card{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:14px;padding:18px 20px 20px;display:grid}
+  .top{display:flex;justify-content:space-between;align-items:center;color:#9b9b97;font-size:15px}
+  .top svg{width:14px;height:14px;stroke:#d8d8d4;stroke-width:1.4;fill:none;opacity:.8}
+  .num{display:flex;align-items:baseline;gap:12px;margin:12px 0 22px}
+  .num b{font:400 44px/1 "IBM Plex Mono",ui-monospace,Menlo,monospace;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .num small{color:#7c7c78;font-size:12px}
+  .bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;height:66px;align-items:end}
+  .bars i{display:block;background:#222;border-top:2px solid #f4f4f2;border-radius:2px 2px 1px 1px;min-height:3px;height:3px;transition:height .7s cubic-bezier(.2,.7,.2,1)}
+  .bars i.off{border-top-color:#3a3a3a}
+  .cap{display:flex;justify-content:space-between;margin-top:8px;color:#5f5f5b;font:400 10px/1 "IBM Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.04em}
+  .card.sm .num{margin-bottom:0}.card.sm .num b{font-size:34px}
+  p{margin:14px 0 0;opacity:.5;font-size:12px}
+  aside,.right{display:grid;gap:10px;min-width:0}
+  #cards,#yl{display:grid;gap:10px}
+  /* desktop: the eclipse and title hold the left, the cards fill a grid on the right */
+  @media (min-width:960px){
+    main{max-width:1240px;grid-template-columns:minmax(340px,400px) 1fr;gap:56px;align-items:start;padding-top:64px}
+    aside{position:sticky;top:40px}
+    .ecl{--S:min(400px,34vw);margin:calc(var(--S) * -.08) 0 calc(var(--S) * -.1)}
+    #cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #cards .card:last-child{grid-column:1 / -1}
+    #yl{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .right > p{order:9}
+    h2{margin-top:30px}
+  }
 </style></head><body><main>
+  <aside>
   <div class="ecl"><video src="../eclipse.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video><div class="disc"><b id="halo">–</b><small>INVITES</small></div></div>
   <h1>غيب القمر · العدّاد<span>GHAYB AL QAMAR · THE OBSERVATORY</span></h1>
-  <div class="row"><div class="k">Visits<small>every time the site is opened</small></div><b id="visits">–</b></div>
-  <div class="row hi"><div class="k">People<small>phones that opened it, once each</small></div><b id="people">–</b></div>
-  <div class="row"><div class="k">Started<small>tapped START · <span id="srate">–</span> of people</small></div><b id="started">–</b></div>
-  <div class="row hi"><div class="k">Found all eight<small><span id="arate">–</span> of starters</small></div><b id="found-8">–</b></div>
-  <div class="row sm"><div class="k">Invites claimed<small>winners on the server, out of 10</small></div><b id="claimed">–</b></div>
-  <div class="bars" id="bars"><div class="k">How far people got<small style="display:block;opacity:.55">phones that found at least this many titles</small></div></div>
-  <p>Updates every minute. Counting from the contest opening, 3 December 2026. Solves and claims with names are in the Google Sheet. <span id="at"></span></p>
+  </aside>
+  <div class="right">
+  <div id="cards"></div>
+  <p>Updates every minute. Counting from the contest opening, 3 December 2026. Hourly bars are Cairo time. Solves and claims with names are in the Google Sheet. <span id="at"></span></p>
 
   <h2>يا ليل · كام واحد عرفها<span>YA LEIL · THE FIRST GAME</span></h2>
-  <div class="row sm"><div class="k">Started<small>tapped ابدأ</small></div><b id="y-started">–</b></div>
-  <div class="row sm"><div class="k">Solved<small>found the name · <span id="rate">–</span> of starters</small></div><b id="y-solved">–</b></div>
-  <div class="row sm"><div class="k">Recorded<small>made a clip · <span id="rrate">–</span> of solvers</small></div><b id="y-recorded">–</b></div>
+  <div id="yl"></div>
+  </div>
 </main>
 <script>
 const A = "https://abacus.jasoncameron.dev/get/ghaybalqamar/";
 const API = "https://script.google.com/macros/s/AKfycbzC7bqYrXOpgrikEwNVIFZNAQkIb2zQhd4Fe6uasgftunVRq9bHyB8kOYLnGhm1gehK/exec";
-const OBS = ["visits", "people", "started", "found-1", "found-2", "found-3", "found-4", "found-5", "found-6", "found-7", "found-8"];
-const YL = ["started", "solved", "recorded"];
+const P = "gq1-", OBS = ["visits", "people", "started", "found-1", "found-2", "found-3", "found-4", "found-5", "found-6", "found-7", "found-8"];
+const HOURLY = ["visits", "people", "started", "found-8"], YL = ["started", "solved", "recorded"];
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const get = async k => { for (let i = 0; i < 3; i++) { try { const r = await fetch(A + k); if (r.status === 429) { await wait(5000); continue; } const d = await r.json(); return d.value >= 0 ? d.value : 0; } catch (e) { return null; } } return null; };
+const get = async k => { for (let i = 0; i < 3; i++) { try { const r = await fetch(A + k); if (r.status === 429) { await wait(5000); continue; } const d = await r.json(); await wait(120); return d.value >= 0 ? d.value : 0; } catch (e) { return null; } } return null; };
 const $ = id => document.getElementById(id), fmt = n => n == null ? "–" : n.toLocaleString("en"), pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
-const bars = $("bars");
 const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const V = document.querySelector(".ecl video"); V.addEventListener("ended", () => { V.currentTime = 4.25; V.play().catch(() => {}); }); V.play().catch(() => {});
-for (let i = 1; i <= 8; i++) bars.insertAdjacentHTML("beforeend", `<div class="bar"><span>${i} title${i > 1 ? "s" : ""}</span><i id="b${i}"></i><span id="n${i}">–</span></div>`);
+
+// the last 8 hours in Cairo time, oldest first: key suffix + label
+const hours = () => { const out = []; for (let i = 7; i >= 0; i--) { const d = new Date(Date.now() + 2 * 3600e3 - i * 3600e3); out.push({ k: d.toISOString().slice(0, 13).replace(/[-T]/g, ""), h: d.getUTCHours() }); } return out; };
+const ARROW = '<svg viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6"/></svg>';
+const CARDS = [
+  { id: "visits", t: "Visits", bars: 8, cap: "last 8 hours" },
+  { id: "people", t: "People", bars: 8, cap: "last 8 hours" },
+  { id: "started", t: "Started", bars: 8, cap: "last 8 hours" },
+  { id: "found-8", t: "Found all eight", bars: 8, cap: ["1 title", "8 titles"] },
+  { id: "claimed", t: "Invites claimed", bars: 10, cap: ["of 10", ""] },
+];
+$("cards").innerHTML = CARDS.map(c => `<section class="card"><div class="top"><span>${c.t}</span>${ARROW}</div>
+  <div class="num"><b id="${c.id}">–</b><small id="${c.id}-s"></small></div>
+  <div class="bars" id="${c.id}-b">${"<i></i>".repeat(c.bars)}</div>
+  <div class="cap" id="${c.id}-c">${Array.isArray(c.cap) ? c.cap.map(x => `<span>${x}</span>`).join("") : `<span>${c.cap}</span><span>now</span>`}</div></section>`).join("") ;
+$("yl").innerHTML = [["y-started", "Started", "tapped ابدأ"], ["y-solved", "Solved", ""], ["y-recorded", "Recorded", ""]].map(([id, t]) =>
+  `<section class="card sm"><div class="top"><span>${t}</span>${ARROW}</div><div class="num"><b id="${id}">–</b><small id="${id}-s"></small></div></section>`).join("");
+
+const draw = (id, vals, offFrom, max) => { const top = max || Math.max(1, ...vals.map(v => v || 0)); $(id + "-b").querySelectorAll("i").forEach((el, i) => {
+  const v = vals[i] || 0; el.style.height = Math.max(3, Math.round(v / top * 66)) + "px"; el.classList.toggle("off", offFrom != null && i >= offFrom); el.title = String(v); }); };
+
 async function load() {
-  const o = {}, y = {};
+  const o = {}, y = {}, h = {}, H = hours();
   const claims = fetch(API).then(r => r.json()).then(d => o.claimed = 10 - d.spotsLeft).catch(() => {});
-  for (const k of OBS) o[k] = await get("gq1-" + k);          // one at a time: the counter service allows 30 requests per 10 seconds
+  for (const k of OBS) o[k] = await get(P + k);          // one at a time: the counter service allows 30 requests per 10 seconds
+  for (const k of HOURLY) { h[k] = []; for (const x of H) h[k].push(await get(`${P}${k}-h${x.k}`)); }
   for (const k of YL) y[k] = await get("yaleil-" + k);
   await claims;
   ["visits", "people", "started", "found-8", "claimed"].forEach(k => $(k).textContent = fmt(o[k]));
   if (o.claimed != null) $("halo").textContent = `${ar(o.claimed)} / ${ar(10)}`;
-  $("srate").textContent = pct(o.started, o.people); $("arate").textContent = pct(o["found-8"], o.started);
-  const top = Math.max(1, o.started || 0, o["found-1"] || 0);
-  for (let i = 1; i <= 8; i++) { const n = o["found-" + i] || 0; $("n" + i).textContent = fmt(o["found-" + i]); $("b" + i).style.width = (n / top * 100) + "%"; }
+  $("people-s").textContent = o.visits ? `${pct(o.people, o.visits)} of visits` : "";
+  $("started-s").textContent = `${pct(o.started, o.people)} of people`;
+  $("found-8-s").textContent = `${pct(o["found-8"], o.started)} of starters`;
+  $("claimed-s").textContent = o.claimed != null ? `${10 - o.claimed} left` : "";
+  ["visits", "people", "started"].forEach(k => { draw(k, h[k]); $(k + "-c").firstChild.textContent = `${String(H[0].h).padStart(2, "0")}:00`; });
+  draw("found-8", [1, 2, 3, 4, 5, 6, 7, 8].map(i => o["found-" + i]));            // how far people got: phones that reached 1 … 8 titles
+  const c = o.claimed || 0; draw("claimed", Array.from({ length: 10 }, (_, i) => i < c ? 10 : 0), c, 10);
   YL.forEach(k => $("y-" + k).textContent = fmt(y[k]));
-  $("rate").textContent = pct(y.solved, y.started); $("rrate").textContent = pct(y.recorded, y.solved);
+  $("y-solved-s").textContent = `${pct(y.solved, y.started)} of starters`; $("y-recorded-s").textContent = `${pct(y.recorded, y.solved)} of solvers`;
   $("at").textContent = "Last checked " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".";
 }
 load(); setInterval(load, 60000);
