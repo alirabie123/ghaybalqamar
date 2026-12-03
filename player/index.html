@@ -101,10 +101,16 @@ function paintArcs() { ARCS.forEach(A => { const lit = A.v * DOTS;
 function show(A) { A.tp.textContent = A.id === 'slow' ? `SLOW ${(1 - .38 * A.v).toFixed(2)}×` : `${A.label} ${Math.round(A.v * 100)}`; clearTimeout(A.t); A.t = setTimeout(() => A.tp.textContent = A.label, 1400); }
 paintArcs();
 
-/* ---------- sound: one <audio> through tape speed, a flanger, a dub echo and a long dark hall ---------- */
-const AU = new Audio(); AU.preload = 'auto'; AU.setAttribute('playsinline', ''); AU.crossOrigin = 'anonymous';
-AU.preservesPitch = AU.mozPreservesPitch = AU.webkitPreservesPitch = false;        // slowing drops the pitch with it, like a screwed tape
+/* ---------- sound: each track is decoded whole and played from memory, as on the first player, so SLOW can change its speed smoothly
+   (changing an <audio>'s speed while it plays through Web Audio breaks on iPhones); then a flanger, a dub echo and a long dark hall ---------- */
 let ctx, N = {}, keep, cur = null, playing = false;
+let SRC = null, BUF = null, pos = 0, startAt = 0, rate = 1, loading = false, token = 0;
+const BUFS = new Map();                                                       // slot -> decoded track (only this one and the next are kept)
+function load(t) { if (!BUFS.has(t.slot)) { const pr = fetch(t.src).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+  pr.catch(() => BUFS.delete(t.slot)); BUFS.set(t.slot, pr); } return BUFS.get(t.slot); }
+const nextOf = t => TRACKS[(TRACKS.indexOf(t) + 1) % 8];
+function now() { return playing && SRC ? Math.min(BUF.duration, pos + (ctx.currentTime - startAt) * rate) : pos; }
+function setRate(r) { if (Math.abs(r - rate) < .002) return; if (playing && SRC) { pos = now(); startAt = ctx.currentTime; SRC.playbackRate.setValueAtTime(r, ctx.currentTime); } rate = r; }
 function unmuteIOS() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (keep) return; const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
@@ -116,7 +122,7 @@ function audio() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx, g = v => { const n = c.createGain(); n.gain.value = v; return n; };
-    const src = c.createMediaElementSource(AU), out = g(1), pre = g(1);
+    N.inp = g(1); const src = N.inp, out = g(1), pre = g(1);
     // FLANGE: a 1–6 ms delay swept by a slow LFO, fed back on itself, mixed with the dry signal
     const fl = c.createDelay(.05); fl.delayTime.value = .0035; const lfo = c.createOscillator(), lfoAmt = g(.0025); lfo.frequency.value = .18; lfo.connect(lfoAmt); lfoAmt.connect(fl.delayTime); lfo.start();
     N.flWet = g(0); N.flFb = g(0); src.connect(pre); src.connect(fl); fl.connect(N.flFb); N.flFb.connect(fl); fl.connect(N.flWet); N.flWet.connect(pre);
@@ -132,8 +138,8 @@ function audio() {
   } catch (e) { ctx = null; }
 }
 function apply() {
-  AU.playbackRate = 1 - .38 * ARCS[0].v;                                    // SLOW: down to 0.62×
-  if (!ctx) return; const t = ctx.currentTime, s = (n, v) => n.gain.setTargetAtTime(v, t, .08), [, r, d, f] = ARCS.map(A => A.v);
+  if (!ctx) { rate = 1 - .38 * ARCS[0].v; return; } setRate(1 - .38 * ARCS[0].v);   // SLOW: down to 0.62×, the pitch drops with it like a screwed tape
+  const t = ctx.currentTime, s = (n, v) => n.gain.setTargetAtTime(v, t, .08), [, r, d, f] = ARCS.map(A => A.v);
   s(N.rvb, r * 1.1); s(N.dry, 1 - r * .35);
   s(N.dubSend, Math.min(1, d * 1.6)); s(N.dubFb, .35 + d * .5); s(N.dubWet, d * .85);    // at the top it nearly runs away on its own
   s(N.flWet, f * .9); s(N.flFb, f * .72);
@@ -151,7 +157,7 @@ dev.addEventListener('pointerdown', e => { const [x, y] = toSvg(e), A = arcAt(x,
 dev.addEventListener('pointermove', e => { if (!drag) return; const [x, y] = toSvg(e); setFrom(drag, x, y); });
 addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
 $('centre').addEventListener('click', () => toggle()); $('play').addEventListener('click', () => toggle());
-$('prev').addEventListener('click', () => AU.currentTime > 3 ? (AU.currentTime = 0) : step(-1)); $('next').addEventListener('click', () => step(1));
+$('prev').addEventListener('click', () => { if (now() > 3) { const was = playing; halt(); pos = 0; playing = false; if (was) start(); } else step(-1); }); $('next').addEventListener('click', () => step(1));
 addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } if (e.code === 'ArrowRight') step(1); if (e.code === 'ArrowLeft') step(-1); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -160,7 +166,7 @@ function pick(t, go) {
   if (cur === t) { if (go) toggle(); return; }
   cur = t; TRACKS.forEach(x => { x.img.setAttribute('opacity', x === t ? 1 : .62); x.glow.setAttribute('opacity', x === t ? 1 : 0); });
   $('no').textContent = String(t.slot + 1).padStart(2, '0'); $('title').textContent = t.title; $('time').textContent = ''; centreInk();
-  AU.src = t.src; AU.load(); apply();
+  halt(); token++; playing = false; BUF = null; pos = 0;
   if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || String(t.slot + 1).padStart(2, '0'), artist: 'زاد', album: 'غيب القمر',
     artwork: [{ src: new URL(`moons/${t.phase}.png`, location.href).href, sizes: '288x288', type: 'image/png' }] }); } catch (e) {}
   if (go) start();
@@ -173,26 +179,35 @@ document.fonts && document.fonts.ready.then(centreInk);
 let lock = null;                                                             // keep the iPad's screen awake while music plays
 async function awake(on) { try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } if (!on && lock) { lock.release(); lock = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && playing) awake(true); });
-function start() { audio(); AU.play().then(() => { playing = true; awake(true); }).catch(() => { playing = false; }); }
-function stop() { AU.pause(); playing = false; awake(false); }
+function halt() { if (SRC) { SRC.onended = null; try { SRC.stop(); } catch (e) {} SRC.disconnect(); SRC = null; } }
+async function start() {
+  audio(); if (!ctx) return; const my = ++token, t = cur; playing = true; awake(true);
+  if (!BUF) { loading = true; try { BUF = await load(t); } catch (e) { loading = false; if (my === token) { playing = false; awake(false); } return; } loading = false; }
+  if (my !== token || !playing) return;
+  const nx = nextOf(t); for (const k of [...BUFS.keys()]) if (k !== t.slot && k !== nx.slot) BUFS.delete(k);
+  load(nx).catch(() => {});                                                   // the next track decodes while this one plays
+  if (pos >= BUF.duration - .05) pos = 0;
+  const s = SRC = ctx.createBufferSource(); s.buffer = BUF; s.playbackRate.value = rate; s.connect(N.inp); startAt = ctx.currentTime; s.start(0, pos);
+  s.onended = () => { if (s === SRC && playing) { SRC = null; pos = 0; step(1, true); } };   // the album runs on
+}
+function stop() { pos = now(); halt(); token++; playing = false; awake(false); }
 function toggle() { playing ? stop() : start(); }
-function step(d) { const n = TRACKS[(TRACKS.indexOf(cur) + d + 8) % 8], was = playing; pick(n, false); if (was) start(); }
-AU.addEventListener('ended', () => { playing = true; step(1); });
+function step(d, go) { const n = TRACKS[(TRACKS.indexOf(cur) + d + 8) % 8], was = go || playing || loading; pick(n, false); if (was) start(); }
 if ('mediaSession' in navigator) try { navigator.mediaSession.setActionHandler('play', start); navigator.mediaSession.setActionHandler('pause', stop);
   navigator.mediaSession.setActionHandler('nexttrack', () => step(1)); navigator.mediaSession.setActionHandler('previoustrack', () => step(-1)); } catch (e) {}
 
 /* ---------- each frame: the play icon, the disc turning with the music's speed, the playhead round the disc's rim ---------- */
 const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
 let ang = 0, last = performance.now();
-function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+function frame(ts) {
+  const dt = Math.min(.05, (ts - last) / 1000); last = ts;
   $('icon').setAttribute('d', playing ? 'M527 1683h8v34h-8zM545 1683h8v34h-8z' : 'M530 1682L560 1700L530 1718z');
-  ang = (ang + (playing ? AU.playbackRate : 0) * dt * 6) % 360; $('spin').setAttribute('transform', `rotate(${ang} ${DX} ${DY})`);
+  ang = (ang + (playing && SRC ? rate : 0) * dt * 6) % 360; $('spin').setAttribute('transform', `rotate(${ang} ${DX} ${DY})`);
   const head = $('head');
-  if (cur && AU.duration) { const p = Math.min(1, AU.currentTime / AU.duration), [x, y] = pt(-cur.slot * 45 - p * 360, DISC, DX, DY);
+  if (cur && BUF) { const t = now(), p = Math.min(1, t / BUF.duration), [x, y] = pt(-cur.slot * 45 - p * 360, DISC, DX, DY);
     head.setAttribute('cx', x); head.setAttribute('cy', y); head.setAttribute('opacity', playing ? .95 : .4);
-    $('time').textContent = fmt(AU.currentTime) + '  /  ' + fmt(AU.duration);
-  } else head.setAttribute('opacity', 0);
+    $('time').textContent = fmt(t) + '  /  ' + fmt(BUF.duration);
+  } else { head.setAttribute('opacity', 0); $('time').textContent = loading ? '· · ·' : ''; }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
