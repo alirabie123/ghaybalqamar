@@ -36,6 +36,7 @@ body{font:400 15px/1.6 "Helvetica Neue",Arial,sans-serif;touch-action:none}
 #scan .frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
 #scan .frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
 #scan .frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+#wait .msg{position:absolute;left:0;right:0;bottom:max(44px,env(safe-area-inset-bottom));display:grid;gap:6px;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 #scan .msg{position:absolute;left:0;right:0;bottom:max(44px,env(safe-area-inset-bottom))}
 /* the observatory floor seen from above (8 black phase moons), at the card's own scale and centred on it; the plate is 1240×2400 (card = its central 1080×1920), so it fills any phone up to 20:9 */
 #invite{padding:0;background:#232627 url(assets/invite-bg.jpg) center/calc(min(100vw,56.25vh)*1.1481) auto no-repeat;background-size:calc(min(100vw,56.25dvh)*1.1481) auto;transition:opacity 1.6s ease}
@@ -72,6 +73,8 @@ body{font:400 15px/1.6 "Helvetica Neue",Arial,sans-serif;touch-action:none}
   <div class="msg"><div class="cap">POINT THE CAMERA AT THE CARD</div></div>
 </section>
 
+<section class="layer" id="wait"><div class="msg"><div class="ar" style="font-size:20px;line-height:1.4">استنى دعوتك</div><div class="cap">WAIT FOR YOUR INVITE</div></div></section>
+
 <!-- the invite: assets/invite.png (1080 × 1920 px PNG, transparent background) -->
 <section class="layer" id="invite"><div><div class="card">
   <img id="inviteImg" src="assets/invite.png" alt="You are invited — Ghayb al Qamar album listening party by Zad · Other by RAAD · 07.12.26 · 08:00 pm" onerror="this.hidden=true;document.getElementById('invitePh').hidden=false">
@@ -88,6 +91,7 @@ const CONFIG = {
   dateAr: '',                                  // e.g. 'الخميس ١٠ ديسمبر — ٩ مساءً' — empty: not shown
   dateEn: '',                                  // e.g. 'Thu 10 Dec 2026 · 21:00'
   rsvpUrl: '',                                 // the digital invite + RSVP — empty: the button is hidden
+  showInvite: false,                           // false: no invite card at the end, only "wait for your invite"
 };
 /* ========================================== */
 const Q = new URLSearchParams(location.search);
@@ -309,7 +313,7 @@ async function start() {
       spin += 0.08 * e * dt;
       ball.rotation.y = spin + userSpin; ball.rotation.x = -0.1 * e;
       lamps.forEach(l => { l.target.position.copy(ball.position); l.position.copy(ball.position).addScaledVector(l.userData.dir, 2); });
-      if (s > 13.2) show('invite', true);
+      if (s > 13.2 && CONFIG.showInvite) show('invite', true);
     } else if (t0 >= 0) {
       /* hands-free sequence (seconds from the moment the card is found):
          0–0.9 the moon sits on the printed disc · 0.9–4.1 it rises, turning slowly
@@ -318,9 +322,9 @@ async function start() {
       const s = (now - t0) / 1000, cl = x => Math.min(1, Math.max(0, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
       const k = s < .9 ? 0 : cl((s - .9) / 3.2), e = 1 - Math.pow(1 - k, 3);
       ball.position.z = SINK + (TOP - SINK) * e + (k >= 1 ? Math.sin(s * 1.1) * R * .03 : 0);
-      well.visible = floor.visible = e > .01;
-      holeCap.material.opacity = Math.min(1, e * 1.6);
-      shadow.material.opacity = .55 * e;
+      // only the moon: no black well, hole cover or shadow on the card
+      well.visible = floor.visible = false; holeCap.material.opacity = 0; shadow.material.opacity = 0;
+      if (s > 4.1) show('wait', true);
       spin += .12 * e * dt;
       ball.rotation.y = spin + userSpin;
       ball.rotation.x = -0.18 * e;
@@ -335,7 +339,7 @@ async function start() {
       const corona = ss((a - Math.PI * .82) / (Math.PI * .18));
       halo.position.z = ball.position.z - R * .05;
       halo.material.opacity = (.12 * e * (1 - corona) + .85 * corona) * (.88 + .12 * Math.sin(s * .9));
-      if (s > 13.2) show('invite', true);
+      if (s > 13.2 && CONFIG.showInvite) show('invite', true);
     }
     renderer.render(scene, camera);
   });
