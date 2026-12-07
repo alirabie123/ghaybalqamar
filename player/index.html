@@ -9,10 +9,10 @@
   :root{--ink:#ecebe6;--dim:rgba(236,235,230,.45)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#1c1d1b;overflow:hidden;color:var(--ink);font:12px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  /* the artwork, blurred, fills whatever the 9:16 player doesn't cover (an iPad's sides, a tall phone's top and bottom) */
+  /* the artwork, blurred, fills whatever the 3:4 iPad player doesn't cover (landscape sides, a taller iPad's top and bottom) */
   .amb{position:fixed;inset:-8%;background:url(disc-art.jpg) center/cover;filter:blur(38px) brightness(.62);transform:scale(1.1)}
   .stage{position:fixed;inset:0;display:grid;place-items:center}
-  .device{position:relative;height:min(100dvh,calc(100vw*16/9));height:min(100vh,calc(100vw*16/9));aspect-ratio:9/16;touch-action:none;
+  .device{position:relative;height:min(100vh,calc(100vw*4/3));height:min(100dvh,calc(100vw*4/3));aspect-ratio:3/4;touch-action:none;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(180deg,transparent,#000 2%,#000 98%,transparent);-webkit-mask-composite:source-in;
     mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(180deg,transparent,#000 2%,#000 98%,transparent);mask-composite:intersect}
   svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -29,7 +29,7 @@
 <body>
 <div class="amb"></div>
 <div class="stage"><div class="device" id="dev">
-  <svg viewBox="0 0 1080 1920" id="svg">
+  <svg viewBox="0 220 1080 1440" id="svg">   <!-- iPad 3:4: a window on the 1080×1920 artwork, the disc with room above and below -->
     <defs>
       <radialGradient id="dotGlow"><stop offset="0" stop-color="#e4e5e2" stop-opacity=".9"/><stop offset=".35" stop-color="#d6d8d4" stop-opacity=".45"/><stop offset="1" stop-color="#d6d8d4" stop-opacity="0"/></radialGradient>
       <radialGradient id="moonGlow"><stop offset=".5" stop-color="#e6ecff" stop-opacity=".38"/><stop offset="1" stop-color="#e6ecff" stop-opacity="0"/></radialGradient>
@@ -37,7 +37,7 @@
     </defs>
     <image href="disc-art.jpg" x="0" y="0" width="1080" height="1920" preserveAspectRatio="none"/>
     <g clip-path="url(#discClip)"><image id="spin" href="disc-art.jpg" x="0" y="0" width="1080" height="1920" preserveAspectRatio="none"/></g>
-    <image href="lettering.png" x="334" y="160" width="412" height="170" preserveAspectRatio="xMidYMid meet"/>   <!-- the lettering: as wide as the buttons below, prev to next -->
+    <image href="lettering.png" x="350" y="245" width="380" height="157" preserveAspectRatio="xMidYMid meet"/>   <!-- the lettering: as wide as the buttons below, prev to next -->
     <g id="arcs"></g>
     <g id="moons"></g>
     <circle id="head" r="6" fill="#e4e5e2" opacity="0" style="filter:drop-shadow(0 0 6px rgba(214,216,212,.9))"/>
@@ -48,9 +48,11 @@
       <text class="by" x="531" y="1040">زاد</text>
       <text class="time" id="time" x="531" y="1092"></text>
     </g>
+    <g transform="translate(0,-125)">
     <g id="prev" class="btn"><circle cx="380" cy="1700" r="46" fill="transparent"/><path d="M393 1686L370 1700l23 14z M362 1686h5v28h-5z" fill="rgba(236,235,230,.6)"/></g>
     <g id="play" class="btn"><circle cx="540" cy="1700" r="48" fill="rgba(20,21,20,.35)" stroke="rgba(236,235,230,.45)" stroke-width="1.5"/><path id="icon" fill="#ecebe6"/></g>
     <g id="next" class="btn"><circle cx="700" cy="1700" r="46" fill="transparent"/><path d="M687 1686L710 1700l-23 14z M713 1686h5v28h-5z" fill="rgba(236,235,230,.6)"/></g>
+    </g>
   </svg>
 </div></div>
 
@@ -148,7 +150,7 @@ function apply() {
 
 /* ---------- touch: a moon picks the track, the centre plays and pauses, a strip of the band sets its effect ---------- */
 const svg = $('svg'), dev = $('dev'); let drag = null;
-const toSvg = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1080, (e.clientY - r.top) / r.height * 1920]; };
+const toSvg = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1080, 220 + (e.clientY - r.top) / r.height * 1440]; };
 function arcAt(x, y) { const d = Math.hypot(x - CX, y - CY); if (d < DISC + 4 || d > 560) return null; const ang = (Math.atan2(y - CY, x - CX) * 180 / Math.PI + 90 + 360) % 360;
   return ARCS.find(A => Math.abs(((ang - A.mid + 540) % 360) - 180) <= SPAN / 2 + 10) || null; }
 function setFrom(A, x, y) { const ang = (Math.atan2(y - CY, x - CX) * 180 / Math.PI + 90 + 360) % 360, rel = ((ang - A.mid + 540) % 360) - 180;
